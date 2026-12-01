@@ -67,6 +67,35 @@ The home server runs `compose.yaml` from `/srv/inventory`, with its `.env` (data
 - **Roll back** on the server: `scripts/rollback.sh`. It starts the previous image, first restoring the pre-migration backup if the current version changed the database.
 - **On the dev PC**, `compose.override.yaml` is merged in automatically: `docker compose up -d --build` builds from source and serves on http://localhost:8080 with Docker volumes and no USB drive.
 
+## Deploying with GitLab CI
+
+`.gitlab-ci.yml` is an alternative to `pnpm run deploy` for a server that runs its own GitLab Runner. Every push runs typecheck and tests, with a throwaway PostgreSQL. On the default branch, the pipeline then builds the image on the server, tagged `<server version>-<commit>`, and runs `scripts/ci-deploy.sh`. That script copies `compose.yaml` and the scripts to `/srv/inventory`, starts the new version, waits for it to be healthy, and keeps the last two images. `scripts/rollback.sh` works as usual. CI doesn't build APKs: copy them and `latest.json` into `/srv/inventory/apk/` by hand.
+
+One-time setup on the server (Ubuntu, Docker and `gitlab-runner` installed):
+
+```sh
+# 1. Let the runner use Docker. Remove the default .bash_logout, which breaks shell-runner jobs on Ubuntu.
+sudo usermod -aG docker gitlab-runner
+sudo rm -f /home/gitlab-runner/.bash_logout
+
+# 2. The app's folder and .env (save the password in your password manager: sudo cat /srv/inventory/.env).
+sudo mkdir -p /srv/inventory
+sudo chown gitlab-runner:gitlab-runner /srv/inventory
+sudo -u gitlab-runner sh -c 'umask 077; cat > /srv/inventory/.env' <<EOF
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+TZ=Asia/Kuala_Lumpur
+BACKUP_USB=off
+EOF
+
+# 3. Register the runner, with the token from the GitLab project's Settings → CI/CD → Runners.
+sudo gitlab-runner register --non-interactive \
+  --url https://gitlab.tmrnd.com.my/ --registration-token <TOKEN> \
+  --executor shell --description inventory-server --tag-list inventory-server
+sudo systemctl restart gitlab-runner
+```
+
+Optional `.env` settings: `HTTP_PORT` (default 80) and `PUBLIC_ADDRESS` (e.g. `http://<server ip>`). With a USB backup drive, mount it at `/mnt/inventory-usb` and drop `BACKUP_USB=off`.
+
 ## First server setup
 
 Run once, from the repo root on the dev PC, in Git Bash: `scripts/setup-server.sh`. It walks through each step and can be re-run (it keeps what's already done):

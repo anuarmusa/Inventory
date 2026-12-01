@@ -1,0 +1,74 @@
+# GitLab CI/CD (GitLab 15+): test every push; on the default branch, build the image and deploy it.
+#
+# Runs on one shell-executor runner on the app server itself (tag: inventory-server), so the image
+# is built where it runs: no registry. The deploy uses the same /srv/inventory layout, compose.yaml
+# and APP_VERSION / PREVIOUS_APP_VERSION as `pnpm run deploy`, so scripts/rollback.sh still works.
+# One-time server setup: README.md, "Deploying with GitLab CI".
+
+stages: [test, build, deploy]
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+default:
+  tags: [inventory-server]
+
+variables:
+  NODE_IMAGE: node:24-slim
+  # Shown as the environment's link in GitLab; override in Settings → CI/CD → Variables.
+  APP_URL: http://10.44.60.193
+  # A runner-host network and database per job, removed in after_script.
+  CI_NET: inventory-ci-$CI_JOB_ID
+
+# <server package version>-<commit>, e.g. 0.1.0-ab12cd3: the image tag, the dashboard's server
+# version and the name start.sh gives a migration's rollback point.
+.app-version: &app-version
+  - export APP_VERSION="$(grep -m1 '"version"' apps/server/package.json | cut -d'"' -f4)-$CI_COMMIT_SHORT_SHA"
+  - echo "APP_VERSION=$APP_VERSION"
+
+test:
+  stage: test
+  script:
+    - docker network create "$CI_NET"
+    - docker run -d --name "$CI_NET-db" --network "$CI_NET"
+      -e POSTGRES_USER=inventory -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=inventory postgres:17
+    - timeout 60 sh -c "until docker exec $CI_NET-db pg_isready -q -h 127.0.0.1 -U inventory -d inventory; do sleep 1; done"
+    # The checkout is copied into the container (not worked on in place), so nothing root-owned is
+    # left in the runner's build folder. The pnpm store is a Docker volume shared by jobs.
+    - |
+      docker run --rm --network "$CI_NET" \
+        -v "$CI_PROJECT_DIR":/src:ro -v inventory-ci-pnpm-store:/pnpm-store \
+        -e CI=true -e COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+        -e DATABASE_URL="postgres://inventory:ci@$CI_NET-db:5432/inventory" \
+        "$NODE_IMAGE" bash -euc '
+          mkdir /repo && tar -C /src --exclude=.git -cf - . | tar -C /repo -xf - && cd /repo
+          corepack enable
+          pnpm install --frozen-lockfile --store-dir /pnpm-store
+          pnpm typecheck
+          pnpm test'
+  after_script:
+    - docker rm -f "$CI_NET-db" || true
+    - docker network rm "$CI_NET" || true
+
+build:
+  stage: build
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - *app-version
+    - docker build --pull --build-arg SERVER_VERSION="$APP_VERSION" -t "inventory-app:$APP_VERSION" .
+
+deploy:
+  stage: deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  # One deploy at a time.
+  resource_group: production
+  environment:
+    name: production
+    url: $APP_URL
+  script:
+    - *app-version
+    - bash scripts/ci-deploy.sh "$APP_VERSION"

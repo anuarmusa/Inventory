@@ -174,3 +174,13 @@ The first trial found the app and the dashboard plain, and the big Scan button o
   - The download page gets a gradient header and card steps.
 - **The dashboard's own Device is no longer listed under "Phones connected"**, which had offered to remove it.
 - **New native module** (`expo-linear-gradient`), so the next APK build is needed to see the app's new look.
+
+## Deploying with GitLab CI
+
+An alternative to `pnpm run deploy` for a server that runs its own GitLab Runner (`.gitlab-ci.yml`, README "Deploying with GitLab CI").
+
+- **A shell-executor runner on the app server itself** builds the image where it runs, so there's no registry. Pushing to the default branch deploys.
+- **Tests run in a `node:24-slim` container** with a throwaway `postgres:17` per job. The checkout is copied into the container, not mounted for writing, so no root-owned files are left in the runner's build folder.
+- **Image tag `<server version>-<commit>`**, also baked into the image as `SERVER_VERSION`. `start.sh` uses it to name the migration rollback point, so `rollback.sh` finds the right backup for CI-built versions.
+- **`scripts/ci-deploy.sh`** keeps `pnpm run deploy`'s `.env` conventions (`APP_VERSION`, `PREVIOUS_APP_VERSION`) and waits for the health check, so a failed start or migration fails the pipeline.
+- **No APKs in CI** (that needs the Android SDK and the release key); they're copied to `/srv/inventory/apk/` by hand.

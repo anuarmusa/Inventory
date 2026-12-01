@@ -25,6 +25,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends postgresql-client-17 \
  && apt-get purge -y curl gnupg && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+# GitLab CI passes the image tag (e.g. 0.1.0-ab12cd3); empty means the server package's version.
+ARG SERVER_VERSION=
+ENV SERVER_VERSION=${SERVER_VERSION}
 ENV NODE_ENV=production PORT=80 WEB_ROOT=/app/web MIGRATIONS_DIR=/app/drizzle \
     DATA_DIR=/data PHOTOS_DIR=/data/photos APK_DIR=/data/apk \
     BACKUP_SCRIPT=/app/ops/backup.sh BACKUP_STATUS_FILE=/data/backups/last-backup.json
