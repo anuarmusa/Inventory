@@ -5,7 +5,8 @@
 set -eu
 
 DATA=${DATA_DIR:-/data}
-VERSION=$(node -p "require('/app/package.json').version")
+# SERVER_VERSION is the image tag when GitLab CI built it; it must match for scripts/rollback.sh.
+VERSION=${SERVER_VERSION:-$(node -p "require('/app/package.json').version")}
 mkdir -p "$DATA/backups" "$DATA/photos" "$DATA/apk"
 
 if [ -f "$DATA/MIGRATION_FAILED" ]; then

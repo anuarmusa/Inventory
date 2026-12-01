@@ -35,8 +35,8 @@ const app = buildApp({
   db,
   apkDir,
   photosDir,
-  // SERVER_VERSION overrides the package's version.
-  serverVersion: process.env.SERVER_VERSION ?? packageVersion(),
+  // SERVER_VERSION overrides the package's version (the image sets it, empty unless GitLab CI built it).
+  serverVersion: process.env.SERVER_VERSION || packageVersion(),
   backupStatusFile: process.env.BACKUP_STATUS_FILE || undefined,
   publicAddress: process.env.PUBLIC_ADDRESS || undefined,
 });
