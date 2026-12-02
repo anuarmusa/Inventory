@@ -15,8 +15,14 @@ RUN pnpm --filter @inventory/web build \
 FROM node:24-slim
 # The PostgreSQL 17 client (pg_dump, psql) for backups: it must be at least the server's version,
 # so it comes from the PostgreSQL apt repository rather than Debian's.
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
+# Debian's mirrors over HTTPS: some networks (e.g. the GitLab CI server's) block port 80. The image
+# has no CA certificates until the first install, so that one step skips the TLS check; apt still
+# verifies every package against Debian's signing keys.
+RUN find /etc/apt -name '*.list' -o -name '*.sources' | xargs sed -i 's|http://deb.debian.org|https://deb.debian.org|g' \
+ && apt-get -o Acquire::https::Verify-Peer=false update \
+ && apt-get -o Acquire::https::Verify-Peer=false install -y --no-install-recommends ca-certificates \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends curl gnupg \
  && install -d /usr/share/postgresql-common/pgdg \
  && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
  && . /etc/os-release \
