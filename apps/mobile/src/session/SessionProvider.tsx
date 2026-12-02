@@ -9,7 +9,8 @@ import { createApi } from '../api/client';
 import { db } from '../db/client';
 import { createSyncEngine, type SyncState } from '../sync/engine';
 import { emptyInventory, type Inventory, replay } from '@inventory/shared';
-import { uploadPhotos } from '../photos/phonePhotos';
+import * as Notifications from 'expo-notifications';
+import { forgetPhotos, uploadPhotos } from '../photos/phonePhotos';
 import { phoneLocal } from '../sync/phoneLocal';
 import { connect, type ConnectRequest, finishFirstSync, KEYS, loadSession, type Session } from './session';
 import { phoneStore } from './store';
@@ -21,6 +22,8 @@ interface SessionContext {
   error: string | null;
   connect(request: ConnectRequest): Promise<void>;
   finishFirstSync(): Promise<void>;
+  /** "Connect to another server": forgets this server, its data and Unsent Actions; the phone pairs afresh. */
+  forgetServer(): Promise<void>;
   /** "Sync now". */
   sync(): Promise<void>;
   syncState: SyncState;
@@ -110,6 +113,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       error: migrationError ? `Local database error: ${migrationError.message}` : null,
       connect: (request) => thenReload(connect(phoneStore, api, phoneLocal, request)).then(() => undefined),
       finishFirstSync: () => thenReload(finishFirstSync(phoneStore, api, phoneLocal)).then(() => undefined),
+      forgetServer: () =>
+        thenReload(
+          engine.forgetServer().then(async () => {
+            forgetPhotos();
+            // The old server's 09:00 summary mustn't still fire.
+            await Notifications.cancelAllScheduledNotificationsAsync().catch(() => undefined);
+          }),
+        ),
       sync: syncQuietly,
       syncState,
       inventory,

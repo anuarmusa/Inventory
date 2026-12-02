@@ -85,3 +85,14 @@ export async function downloadPhoto(server: string, id: string): Promise<string 
 function withTimeout<T>(work: Promise<T>): Promise<T> {
   return Promise.race([work, new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout')), TIMEOUT_MS))]);
 }
+
+/** Deletes every photo kept on this phone, before it connects to another server. */
+export function forgetPhotos(): void {
+  for (const dir of [mine, cached]) {
+    try {
+      if (dir.exists) dir.delete();
+    } catch {
+      // A photo left behind only takes space; it is never shown for the new server's Assets.
+    }
+  }
+}

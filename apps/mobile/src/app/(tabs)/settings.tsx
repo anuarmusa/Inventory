@@ -1,28 +1,55 @@
+import { Ionicons } from '@expo/vector-icons';
 import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSession } from '../../session/SessionProvider';
 import { canDeleteCategory, canDeleteLocation, liveCategories, liveLocations } from '@inventory/shared';
+import { Card, IconCircle, type IconName } from '../../ui/kit';
 import { colors, ui } from '../../ui/styles';
 
 type Kind = 'location' | 'category';
 
-/** Settings: the household's Locations and Categories. Either can be deleted only when empty. */
+/**
+ * Settings: this phone and its server (with "Connect to another server"), then the household's
+ * Locations and Categories. Either can be deleted only when empty.
+ */
 export default function Settings() {
-  const { inventory, record, session } = useSession();
+  const { inventory, record, session, unsent } = useSession();
   return (
-    <ScrollView style={{ backgroundColor: '#f3f6fa' }} contentContainerStyle={[ui.screen, { paddingTop: 16 }]} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={{ backgroundColor: 'transparent' }}
+      contentContainerStyle={[ui.tabScreen, { paddingTop: 8 }]}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Text style={styles.heading}>This phone</Text>
+      <Card style={{ gap: 4, paddingVertical: 10 }}>
+        <View style={styles.phone}>
+          <IconCircle name="phone-portrait-outline" color={colors.accent} background={colors.accentSoft} size={44} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.phoneName}>{session?.deviceName}</Text>
+            <Text style={ui.mute} numberOfLines={1}>
+              Connected to {session?.server}
+            </Text>
+          </View>
+        </View>
+        <MenuRow icon="cloud-upload-outline" label="Unsent changes" value={unsent.length ? String(unsent.length) : 'None'} onPress={() => router.push('/unsent')} />
+        <MenuRow icon="swap-horizontal" label="Connect to another server" onPress={() => router.push('/switch-server')} last />
+      </Card>
       <List kind="location" title="Locations" items={liveLocations(inventory)} canDelete={(id) => canDeleteLocation(inventory, id)} record={record} />
       <List kind="category" title="Categories" items={liveCategories(inventory)} canDelete={(id) => canDeleteCategory(inventory, id)} record={record} />
-      <Text style={styles.heading}>This phone</Text>
-      <Text style={ui.body}>
-        {session?.deviceName} · {session?.server}
-      </Text>
-      <Pressable onPress={() => router.push('/unsent')}>
-        <Text style={{ color: colors.accent }}>Unsent changes ›</Text>
-      </Pressable>
     </ScrollView>
+  );
+}
+
+function MenuRow({ icon, label, value, onPress, last }: { icon: IconName; label: string; value?: string; onPress(): void; last?: boolean }) {
+  return (
+    <Pressable style={({ pressed }) => [styles.menu, !last && styles.divider, pressed && { opacity: 0.6 }]} onPress={onPress} accessibilityRole="button">
+      <Ionicons name={icon} size={20} color={colors.accent} />
+      <Text style={[ui.body, { flex: 1, fontWeight: '600' }]}>{label}</Text>
+      {value ? <Text style={ui.mute}>{value}</Text> : null}
+      <Ionicons name="chevron-forward" size={18} color={colors.mute} />
+    </Pressable>
   );
 }
 
@@ -88,6 +115,7 @@ function List({
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.heading}>{title}</Text>
+      <Card style={{ paddingVertical: 4 }}>
       {items.map((item) =>
         renaming?.id === item.id ? (
           <View key={item.id} style={styles.row}>
@@ -114,17 +142,22 @@ function List({
           </View>
         ),
       )}
-      <View style={styles.row}>
+      <View style={[styles.row, { borderBottomWidth: 0 }]}>
         <TextInput style={[ui.input, { flex: 1, paddingVertical: 8 }]} value={adding} onChangeText={setAdding} placeholder={`New ${kind === 'location' ? 'Location' : 'Category'}`} onSubmitEditing={add} />
         <Pressable onPress={add} disabled={!adding.trim()}>
-          <Text style={{ color: adding.trim() ? colors.accent : colors.mute }}>Add</Text>
+          <Text style={{ color: adding.trim() ? colors.accent : colors.mute, fontWeight: '700' }}>Add</Text>
         </Pressable>
       </View>
+      </Card>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: 13, color: colors.mute, textTransform: 'uppercase', marginTop: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
+  heading: { fontSize: 13, color: colors.mute, textTransform: 'uppercase', fontWeight: '700', letterSpacing: 0.6, marginTop: 12, marginLeft: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
+  phone: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
+  phoneName: { fontSize: 17, fontWeight: '800', color: colors.ink },
+  menu: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.line },
 });

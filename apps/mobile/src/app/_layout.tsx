@@ -17,6 +17,7 @@ export default function RootLayout() {
             headerShadowVisible: false,
             headerTintColor: colors.accent,
             headerTitleStyle: { fontWeight: '800', color: colors.ink },
+            animation: 'slide_from_right',
             contentStyle: { backgroundColor: colors.bg },
           }}
         />

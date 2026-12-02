@@ -73,5 +73,5 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   text: { color: '#fff', fontSize: 15, flex: 1 },
-  action: { color: '#7ee2c0', fontSize: 15, fontWeight: '700' },
+  action: { color: '#8cc8ff', fontSize: 15, fontWeight: '700' },
 });

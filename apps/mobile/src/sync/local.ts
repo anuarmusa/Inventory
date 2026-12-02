@@ -18,6 +18,8 @@ export interface LocalStore {
   dropUnsent(id: string): Promise<boolean>;
   /** Gives every Unsent Action to this Device, after the phone connects again as a new Device. */
   reassignUnsent(deviceId: string): Promise<void>;
+  /** Forgets everything pulled and every Unsent Action, before connecting to another server. */
+  clear(): Promise<void>;
   /**
    * Stores one sync's result in one step: the pulled rows, the new sequence number, and drops the
    * Actions the server took. If the phone dies part way, nothing is lost: pushes are safe to repeat.
@@ -54,6 +56,10 @@ export function memoryLocal(meta?: SessionStore): LocalStore & { unsent: Action[
     },
     reassignUnsent: async (deviceId: string) => {
       local.unsent = local.unsent.map((a) => ({ ...a, deviceId }));
+    },
+    clear: async () => {
+      local.rows = {};
+      local.unsent = [];
     },
     commitSync: async (changes: PulledChanges, acceptedIds: readonly string[], newSeq: number, options?: { reset?: boolean }) => {
       if (options?.reset) local.rows = {};

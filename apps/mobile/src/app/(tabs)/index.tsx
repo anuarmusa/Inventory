@@ -8,7 +8,7 @@ import { statusLine } from '../../sync/describe';
 import { CountTile, NeedsCheckingBar } from '../../home/parts';
 import { useSession } from '../../session/SessionProvider';
 import { Card, IconCircle, type IconName, ListItem, SectionTitle } from '../../ui/kit';
-import { brandGradient, colors, shadow, ui } from '../../ui/styles';
+import { brandGradient, colors, ui } from '../../ui/styles';
 import { UpdateBanner } from '../../updates/UpdateBanner';
 
 function greeting(now = new Date()): string {
@@ -58,8 +58,11 @@ export default function Home() {
   const statusIcon: IconName = syncState.syncing ? 'sync' : status.tone === 'ok' ? 'cloud-done-outline' : status.tone === 'away' ? 'cloud-offline-outline' : 'warning-outline';
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 32 }}>
+    <ScrollView style={{ backgroundColor: 'transparent' }} contentContainerStyle={{ paddingBottom: 32 }}>
       <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
+        {/* Translucent bubbles, like the glossy icon. */}
+        <View style={[styles.bubble, { width: 180, height: 180, top: -60, right: -50 }]} />
+        <View style={[styles.bubble, { width: 110, height: 110, bottom: -40, left: -30 }]} />
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.hello}>{greeting()}</Text>
@@ -125,17 +128,37 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: 56, paddingHorizontal: 20, paddingBottom: 28, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, gap: 14 },
+  header: {
+    paddingTop: 56,
+    paddingHorizontal: 20,
+    paddingBottom: 30,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    gap: 14,
+    overflow: 'hidden',
+  },
+  bubble: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   headerRow: { flexDirection: 'row', alignItems: 'center' },
-  hello: { color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: '600' },
+  hello: { color: 'rgba(255,255,255,0.88)', fontSize: 15, fontWeight: '600' },
   title: { color: '#fff', fontSize: 32, fontWeight: '800', letterSpacing: -0.5 },
-  scan: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', ...shadow },
+  scan: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.4)',
+  },
   status: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     alignSelf: 'flex-start',
     backgroundColor: 'rgba(255,255,255,0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
     borderRadius: 999,
     paddingVertical: 6,
     paddingHorizontal: 12,

@@ -11,7 +11,7 @@ export default function RecentActivity() {
   const { inventory, unsent } = useSession();
   const entries = useMemo(() => history(inventory, unsent), [inventory, unsent]);
   return (
-    <ScrollView style={{ backgroundColor: '#f3f6fa' }} contentContainerStyle={[ui.screen, { paddingTop: 16 }]}>
+    <ScrollView style={{ backgroundColor: 'transparent' }} contentContainerStyle={[ui.tabScreen, { paddingTop: 16 }]}>
       <SyncStatusBar />
       <HistoryList entries={entries} empty="Nothing has happened yet." />
     </ScrollView>
