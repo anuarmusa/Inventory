@@ -1,6 +1,6 @@
 import { Action, type ActionBody, type AppVersions } from '@inventory/shared';
 import { type Api, ApiError } from '../api/client';
-import { KEYS, markRemoved, type SessionStore } from '../session/session';
+import { forgetServer, KEYS, markRemoved, type SessionStore } from '../session/session';
 import type { LocalStore } from './local';
 
 /**
@@ -53,6 +53,8 @@ export interface SyncEngine {
   editUnsent(id: string, body: ActionBody): Promise<boolean>;
   /** Drops an Unsent Action; nothing of it reaches history. False when it has already synced. */
   dropUnsent(id: string): Promise<boolean>;
+  /** "Connect to another server": after any running sync, forgets the server and its data. */
+  forgetServer(): Promise<void>;
   state(): SyncState;
   /** Called after every state change and every change to the stored data. */
   subscribe(listener: () => void): () => void;
@@ -61,8 +63,10 @@ export interface SyncEngine {
 /** Actions sent per push; the server accepts up to 1000. */
 const PUSH_CHUNK = 200;
 
+const INITIAL: SyncState = { home: null, syncing: false, problem: null, lastSyncedAt: null, app: null };
+
 export function createSyncEngine({ session, local, api, appVersion, newId, now = () => new Date() }: SyncDeps): SyncEngine {
-  let state: SyncState = { home: null, syncing: false, problem: null, lastSyncedAt: null, app: null };
+  let state: SyncState = INITIAL;
   const listeners = new Set<() => void>();
   const changed = () => listeners.forEach((l) => l());
   const setState = (patch: Partial<SyncState>) => {
@@ -169,6 +173,11 @@ export function createSyncEngine({ session, local, api, appVersion, newId, now =
         const ok = await local.dropUnsent(id);
         changed();
         return ok;
+      }),
+    forgetServer: () =>
+      inTurn(async () => {
+        await forgetServer(session, local);
+        setState(INITIAL);
       }),
     state: () => state,
     subscribe(listener) {

@@ -124,6 +124,26 @@ export async function markRemoved(store: SessionStore): Promise<void> {
   await store.set(KEYS.removed, '1');
 }
 
+/** What belongs to the phone itself rather than to a server, so it survives connecting elsewhere. */
+const PHONE_KEYS = new Set<string>([KEYS.installGuided]);
+
+/**
+ * "Connect to another server": forgets the server, everything pulled from it, the Unsent Actions
+ * and both Device keys, so the phone holds at "Connect at home" and pairs afresh. Nothing changes on
+ * the old server; its list of phones still shows this one until someone removes it there.
+ */
+export async function forgetServer(store: SessionStore, local: LocalStore): Promise<Session> {
+  await local.clear();
+  for (const key of Object.values(KEYS)) if (!PHONE_KEYS.has(key)) await store.delete(key);
+  return loadSession(store);
+}
+
+/** Whether two server addresses are the same server, as typed or as a link gives them. */
+export function sameServer(a: string | null, b: string | null): boolean {
+  const norm = (s: string) => s.trim().replace(/\/+$/, '').toLowerCase();
+  return Boolean(a && b) && norm(a!) === norm(b!);
+}
+
 /** The name the app suggests for this phone at Pairing: its model, or a plain fallback. */
 export function suggestedName(modelName: string | null, deviceName: string | null): string {
   return (modelName ?? deviceName ?? 'My phone').trim() || 'My phone';

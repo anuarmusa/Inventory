@@ -273,3 +273,18 @@ describe('Unsent Actions', () => {
     await expect(engine.record({ type: 'supply.used', payload: { supplyId: SUPPLY, quantity: 0 } })).rejects.toThrow();
   });
 });
+
+describe('connecting to another server', () => {
+  it('waits for a running sync, then forgets the server and starts from a clean sync state', async () => {
+    const { store, local, engine } = readyPhone();
+    await engine.record(used(1));
+    const running = engine.sync();
+    await engine.forgetServer();
+    await running;
+
+    expect((await loadSession(store)).status).toBe('needs_pairing');
+    expect(local.unsent).toEqual([]);
+    expect(engine.state()).toMatchObject({ home: null, syncing: false, problem: null, lastSyncedAt: null });
+    expect(await engine.sync()).toBe('not_connected');
+  });
+});

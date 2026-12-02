@@ -65,6 +65,13 @@ export const phoneLocal: LocalStore = {
     }
   },
 
+  async clear() {
+    db.transaction((tx) => {
+      tx.delete(serverRows).run();
+      tx.delete(unsentActions).run();
+    });
+  },
+
   async commitSync(changes, acceptedIds, seq, options) {
     db.transaction((tx) => {
       if (options?.reset) tx.delete(serverRows).run();

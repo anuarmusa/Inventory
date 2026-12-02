@@ -184,3 +184,14 @@ An alternative to `pnpm run deploy` for a server that runs its own GitLab Runner
 - **Image tag `<server version>-<commit>`**, also baked into the image as `SERVER_VERSION`. `start.sh` uses it to name the migration rollback point, so `rollback.sh` finds the right backup for CI-built versions.
 - **`scripts/ci-deploy.sh`** keeps `pnpm run deploy`'s `.env` conventions (`APP_VERSION`, `PREVIOUS_APP_VERSION`) and waits for the health check, so a failed start or migration fails the pipeline.
 - **No APKs in CI** (that needs the Android SDK and the release key); they're copied to `/srv/inventory/apk/` by hand.
+
+## Connect to another server, and a glass theme (0.2.0)
+
+After moving the server to a new address, a paired phone had no way to switch: Settings only showed the server, and a pairing link for another server was ignored.
+
+- **"Connect to another server"** is in Settings under "This phone". A "Connect this phone" link for a different server opens the same screen and carries its code on to naming the phone.
+- **The phone forgets everything from the old server**: pulled rows, unsent Actions, photos, the 09:00 summary and both Device keys. It pairs with the new server as a new Device. Unsent Actions belong to the old server's history, so they aren't carried across. The screen warns about them and offers "Sync now" first.
+- **The step joins the sync engine's queue**, so a sync that's still running can't write the old server's rows back afterwards.
+- **Theme from the app icon**: sky blue (`#1273de`, gradient `#0a5fcc` → `#64b2f8`) on a pale blue page (`#eaf4fe`). Cards are frosted glass: translucent white with a bright rim. On Android, glass has no elevation shadow, which would show through as a grey smudge; only the solid primary button keeps a soft blue glow.
+- **The main tabs sit on a soft blue gradient** that shows through the cards. The tab bar is translucent, with a tint behind the open tab. To buy and Locations use cyan, so they stand apart from the brand blue.
+- **The web dashboard keeps its teal look** for now.

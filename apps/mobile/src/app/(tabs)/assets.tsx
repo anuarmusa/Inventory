@@ -13,7 +13,7 @@ export default function Assets() {
   const [search, setSearch] = useState('');
   const items = useMemo(() => assetList(inventory, search), [inventory, search]);
   return (
-    <ScrollView style={{ backgroundColor: '#f3f6fa' }} contentContainerStyle={[ui.screen, { paddingTop: 16 }]} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: 'transparent' }} contentContainerStyle={[ui.tabScreen, { paddingTop: 16 }]} keyboardShouldPersistTaps="handled">
       <TextInput style={ui.input} value={search} onChangeText={setSearch} placeholder="Search Assets" />
       <Pressable style={[ui.primary, { flexDirection: 'row', justifyContent: 'center', gap: 8 }]} onPress={() => router.push('/asset/edit')}>
         <Ionicons name="add-circle" size={20} color="#fff" />
