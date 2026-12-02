@@ -37,7 +37,11 @@ const fromEnvFile = (name) =>
         .trim()
         .replace(/^'(.*)'$/, '$1') || undefined
     : undefined;
-for (const name of ['INVENTORY_KEYSTORE', 'INVENTORY_KEY_ALIAS']) process.env[name] ??= fromEnvFile(name);
+// Only set a found value: assigning undefined to process.env stores the text "undefined".
+for (const name of ['INVENTORY_KEYSTORE', 'INVENTORY_KEY_ALIAS']) {
+  const value = process.env[name] || fromEnvFile(name);
+  if (value) process.env[name] = value;
+}
 
 /** Asks for a password without showing it. */
 function askHidden(prompt) {
