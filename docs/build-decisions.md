@@ -194,4 +194,16 @@ After moving the server to a new address, a paired phone had no way to switch: S
 - **The step joins the sync engine's queue**, so a sync that's still running can't write the old server's rows back afterwards.
 - **Theme from the app icon**: sky blue (`#1273de`, gradient `#0a5fcc` → `#64b2f8`) on a pale blue page (`#eaf4fe`). Cards are frosted glass: translucent white with a bright rim. On Android, glass has no elevation shadow, which would show through as a grey smudge; only the solid primary button keeps a soft blue glow.
 - **The main tabs sit on a soft blue gradient** that shows through the cards. The tab bar is translucent, with a tint behind the open tab. To buy and Locations use cyan, so they stand apart from the brand blue.
-- **The web dashboard keeps its teal look** for now.
+- **The web dashboard kept its teal look** at first; it follows in the next section.
+
+## The dashboard matches the app's glass blue theme
+
+The web pages still wore the old teal after the app moved to sky blue, so the two looked like different products.
+
+- **Same tokens as the app** in `theme.css`: sky blue `#1273de`, cyan for To buy and Locations, the same amber, rose and purple, and frosted glass (`--glass`, `--glass-edge`) on a pale blue wash (`--page-wash`, fixed behind the page).
+- **The sidebar and the download page's header** use the app's brand gradient (`#0a5fcc` → `#64b2f8`) with two translucent bubbles, like the Home header.
+- **Cards, summary cards and the Recent activity panel are glass**: translucent with a bright rim and `backdrop-filter` blur. Inputs and the label sheet stay solid, so they read as things to type into or print.
+- **Buttons** keep the gradient, now blue, with a soft blue glow; ghost buttons are glass.
+- **Dark mode** gets a deep navy version of the same look rather than plain greys.
+- **CSS only**: no markup or behaviour changed, so the existing tests cover it. The page also sets `theme-color` to the brand blue.
+

@@ -1,8 +1,21 @@
-/* The dashboard's look. Everything is scoped under .dash so the download page keeps its own. */
+/*
+ * The dashboard's look, matching the phone app: a sky-blue sidebar with glossy bubbles like the
+ * icon, on the page's pale blue wash, with frosted-glass cards. Everything is scoped under .dash so
+ * the download page keeps its own.
+ */
 .dash {
   min-height: 100vh;
   display: flex;
-  background: var(--bg);
+}
+
+/* Frosted glass: the page's blue shows through a little, with a bright rim. */
+.dash .card,
+.dash .kpi,
+.dash .activity {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
 }
 
 /* ── Sidebar ─────────────────────────────────────────────────────────── */
@@ -17,8 +30,33 @@
   flex-direction: column;
   gap: 4px;
   padding: 18px 14px;
-  background: linear-gradient(180deg, #0b6f56 0%, #0e8a6a 55%, #14b08a 100%);
+  background: var(--brand-gradient);
   color: #fff;
+  overflow: hidden;
+  isolation: isolate;
+}
+/* Translucent bubbles, like the glossy icon. */
+.dash .nav::before,
+.dash .nav::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+.dash .nav::before {
+  width: 200px;
+  height: 200px;
+  top: -70px;
+  right: -90px;
+}
+.dash .nav::after {
+  width: 140px;
+  height: 140px;
+  bottom: -50px;
+  left: -50px;
 }
 .dash .nav a {
   display: flex;
@@ -35,9 +73,9 @@
   color: #fff;
 }
 .dash .nav a.on {
-  background: #fff;
-  color: #0b6f56;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  background: rgba(255, 255, 255, 0.95);
+  color: #0a58b5;
+  box-shadow: 0 4px 14px rgba(5, 50, 120, 0.22);
 }
 .dash .nav a.brand {
   padding: 4px 6px 18px;
@@ -61,6 +99,7 @@
   height: 40px;
   border-radius: 13px;
   background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   display: grid;
   place-items: center;
 }
@@ -132,8 +171,7 @@
   display: grid;
   gap: 2px;
   padding: 16px;
-  border-radius: 18px;
-  background: var(--page);
+  border-radius: 20px;
   box-shadow: var(--shadow);
   border-top: 4px solid var(--tone);
 }
@@ -180,8 +218,8 @@
   min-width: min(100%, 300px);
   max-width: 360px;
   padding: 24px 20px;
-  background: var(--page);
-  border-left: 1px solid var(--line);
+  border-width: 0 0 0 1px;
+  border-color: var(--line);
 }
 
 .dash .grid2 {
@@ -190,9 +228,8 @@
   gap: 14px;
 }
 .dash .card {
-  border-radius: 18px;
+  border-radius: 20px;
   padding: 16px;
-  background: var(--page);
   box-shadow: var(--shadow);
 }
 .dash table.card {
@@ -302,7 +339,7 @@
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: #fff;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(14, 138, 106, 0.25);
+  box-shadow: var(--glow);
 }
 .dash button:hover:not(:disabled) {
   filter: brightness(1.05);
@@ -312,7 +349,7 @@
   cursor: default;
 }
 .dash button.ghost {
-  background: var(--page);
+  background: var(--glass);
   color: var(--accent);
   border: 1px solid var(--line);
   box-shadow: none;
@@ -428,7 +465,7 @@
     flex-direction: column;
   }
   .dash .nav {
-    position: static;
+    position: relative;
     height: auto;
     width: auto;
     flex-direction: row;
@@ -446,7 +483,7 @@
     padding: 16px;
   }
   .dash .activity {
-    border-left: 0;
-    border-top: 1px solid var(--line);
+    max-width: none;
+    border-width: 1px 0 0;
   }
 }

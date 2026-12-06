@@ -1,59 +1,78 @@
-/* Colours and page basics shared by every web page, light and dark. */
+/*
+ * Colours and page basics shared by every web page, light and dark. The look follows the phone app
+ * and its icon: a clear sky blue on a pale blue wash, with frosted-glass cards.
+ */
 :root {
-  --ink: #16212e;
-  --mute: #6b7686;
-  --line: #e3e8ef;
-  --accent: #0e8a6a;
-  --accent-2: #14b08a;
-  --accent-soft: #dff4ec;
+  --ink: #0f2440;
+  --mute: #5f7390;
+  --line: rgba(110, 160, 220, 0.28);
+  --accent: #1273de;
+  --accent-2: #2a86ec;
+  --accent-dark: #0a58b5;
+  --accent-soft: rgba(18, 115, 222, 0.12);
   --warn: #b45309;
-  --warn-soft: #fff3e0;
-  --bad: #c2283a;
-  --bad-soft: #fde8eb;
-  --blue: #2563eb;
-  --blue-soft: #e3edff;
-  --purple: #7c3aed;
-  --purple-soft: #efe7ff;
+  --warn-soft: rgba(245, 158, 11, 0.15);
+  --bad: #d22c45;
+  --bad-soft: rgba(225, 29, 72, 0.1);
+  /* To buy and Locations: cyan, so they stand apart from the brand blue. */
+  --blue: #0891b2;
+  --blue-soft: rgba(8, 145, 178, 0.13);
+  --purple: #7c4dff;
+  --purple-soft: rgba(124, 77, 255, 0.12);
   --amber: #d97706;
-  --amber-soft: #fff4db;
+  --amber-soft: rgba(217, 119, 6, 0.13);
   --rose: #e11d48;
-  --rose-soft: #ffe4ea;
+  --rose-soft: rgba(225, 29, 72, 0.11);
+  /* Solid surfaces (inputs, the label sheet) and the frosted glass cards sit on. */
   --page: #ffffff;
-  --bg: #f3f6fa;
-  --soft: #eef2f7;
-  --shadow: 0 1px 2px rgba(11, 27, 43, 0.04), 0 6px 18px rgba(11, 27, 43, 0.07);
+  --glass: rgba(255, 255, 255, 0.74);
+  --glass-edge: rgba(255, 255, 255, 0.95);
+  --bg: #eaf4fe;
+  --soft: rgba(18, 115, 222, 0.06);
+  --page-wash: linear-gradient(160deg, #d9eafd 0%, #ecf5ff 45%, #f5f9ff 100%);
+  --brand-gradient: linear-gradient(160deg, #0a5fcc 0%, #2a86ec 55%, #64b2f8 100%);
+  --glow: 0 4px 14px rgba(18, 115, 222, 0.3);
+  --shadow: 0 1px 2px rgba(27, 95, 174, 0.05), 0 8px 24px rgba(27, 95, 174, 0.1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --ink: #e8ecf1;
-    --mute: #9aa4b2;
-    --line: #2b333d;
-    --accent: #34c49c;
-    --accent-2: #1f9e7c;
-    --accent-soft: #123a30;
+    --ink: #e6eefa;
+    --mute: #93a6c2;
+    --line: rgba(120, 170, 235, 0.18);
+    --accent: #5aa6ff;
+    --accent-2: #3b8cf0;
+    --accent-dark: #2f7fe0;
+    --accent-soft: rgba(90, 166, 255, 0.16);
     --warn: #f0b46b;
-    --warn-soft: #3a2a14;
-    --bad: #f2867d;
-    --bad-soft: #3b1d1b;
-    --blue: #7aa7ff;
-    --blue-soft: #1a2846;
+    --warn-soft: rgba(240, 180, 107, 0.14);
+    --bad: #ff8a9a;
+    --bad-soft: rgba(255, 138, 154, 0.14);
+    --blue: #4fd1e8;
+    --blue-soft: rgba(79, 209, 232, 0.14);
     --purple: #b597ff;
-    --purple-soft: #2a2040;
+    --purple-soft: rgba(181, 151, 255, 0.15);
     --amber: #f5b64a;
-    --amber-soft: #3a2c12;
+    --amber-soft: rgba(245, 182, 74, 0.14);
     --rose: #ff7b97;
-    --rose-soft: #3d1a24;
-    --page: #1a1f26;
-    --bg: #12161c;
-    --soft: #20262e;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.25);
+    --rose-soft: rgba(255, 123, 151, 0.14);
+    --page: #13223a;
+    --glass: rgba(24, 42, 70, 0.62);
+    --glass-edge: rgba(140, 190, 255, 0.16);
+    --bg: #0b1626;
+    --soft: rgba(90, 166, 255, 0.08);
+    --page-wash: linear-gradient(160deg, #0d1f38 0%, #0b1626 50%, #0a1320 100%);
+    --brand-gradient: linear-gradient(160deg, #083f8a 0%, #0f5fc0 55%, #2f86e0 100%);
+    --glow: 0 4px 14px rgba(40, 120, 230, 0.35);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
   }
 }
 
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(--page-wash);
+  background-attachment: fixed;
   color: var(--ink);
   font: 15px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
 }
