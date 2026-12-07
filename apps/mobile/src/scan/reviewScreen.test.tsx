@@ -80,6 +80,9 @@ const showReview = () =>
     </WithBasket>,
   );
 
+// Whole screens render and await many presses: on a slow CI runner one test can take several seconds.
+jest.setTimeout(30_000);
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockRecord.mockClear();

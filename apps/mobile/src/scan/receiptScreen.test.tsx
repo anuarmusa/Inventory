@@ -28,6 +28,9 @@ jest.mock('../session/SessionProvider', () => ({ useSession: () => ({ inventory:
 const mockUpdate = jest.fn();
 jest.mock('./BasketProvider', () => ({ useBasket: () => ({ update: mockUpdate }) }));
 
+// Whole screens render and await many presses: on a slow CI runner one test can take several seconds.
+jest.setTimeout(30_000);
+
 beforeEach(() => {
   jest.clearAllMocks();
   for (const k of Object.keys(mockStore)) delete mockStore[k];
