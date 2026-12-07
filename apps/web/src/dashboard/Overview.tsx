@@ -256,7 +256,8 @@ function Kpi({ icon: Icon, tone, label, value }: { icon: LucideIcon; tone: 'blue
       <span className="kpi-icon">
         <Icon size={20} />
       </span>
-      <span className="kpi-value">{value}</span>
+      {/* A long value (an amount) shrinks to fit the card; counts stay big. */}
+      <span className={String(value).length > 6 ? 'kpi-value long' : 'kpi-value'}>{value}</span>
       <span className="kpi-label">{label}</span>
     </div>
   );
