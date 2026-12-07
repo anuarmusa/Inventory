@@ -7,6 +7,8 @@ import { registerApkRoutes } from './apk-routes.ts';
 import { appVersionsFrom } from './app-versions.ts';
 import { registerPairingRoutes } from './pairing/routes.ts';
 import { registerPhotoRoutes } from './photo-routes.ts';
+import type { ReceiptReader } from './receipts/reader.ts';
+import { registerReceiptRoutes } from './receipts/routes.ts';
 import { registerSyncRoutes } from './sync/routes.ts';
 import { registerWebRoutes } from './web-routes.ts';
 
@@ -30,6 +32,8 @@ export interface AppOptions {
   serverVersion?: string;
   /** Where the nightly backup writes its last result. */
   backupStatusFile?: string;
+  /** Reads Receipts (spec §14); without one, reading is off and phones hide the button. */
+  receiptReader?: ReceiptReader;
 }
 
 export function buildApp({
@@ -43,6 +47,7 @@ export function buildApp({
   photosDir,
   serverVersion = '0.0.0',
   backupStatusFile,
+  receiptReader,
 }: AppOptions = {}): FastifyInstance {
   const app = Fastify({ logger });
 
@@ -50,9 +55,10 @@ export function buildApp({
   registerApkRoutes(app, { apkDir });
 
   if (db) {
-    registerSyncRoutes(app, { db, appVersions });
+    registerSyncRoutes(app, { db, appVersions, receiptReading: Boolean(receiptReader) });
     registerPairingRoutes(app, { db, publicAddress, now });
     if (photosDir) registerPhotoRoutes(app, { db, photosDir });
+    registerReceiptRoutes(app, { db, reader: receiptReader });
     registerWebRoutes(app, { db, appVersions, serverVersion, backupStatusFile });
   }
 

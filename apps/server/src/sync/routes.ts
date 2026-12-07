@@ -55,9 +55,11 @@ async function currentSeq(db: Pick<Db, 'select'>): Promise<number> {
 export interface SyncRoutesOptions {
   db: Db;
   appVersions: () => AppVersions;
+  /** Whether this server can read Receipts (spec §14), told to phones on every pull. */
+  receiptReading?: boolean;
 }
 
-export function registerSyncRoutes(app: FastifyInstance, { db, appVersions }: SyncRoutesOptions): void {
+export function registerSyncRoutes(app: FastifyInstance, { db, appVersions, receiptReading = false }: SyncRoutesOptions): void {
   app.post('/sync/push', async (req, reply) => {
     const auth = await authenticateDevice(db, req.headers.authorization);
     if ('error' in auth) return refuse(reply, auth.error, 'This phone is not connected to this home server.');
@@ -114,7 +116,7 @@ export function registerSyncRoutes(app: FastifyInstance, { db, appVersions }: Sy
       .where(eq(devices.id, auth.device.id));
     // The restore epoch: a new one means the database was restored and the phone must resync fully.
     const [settings] = await db.select({ epoch: householdSettings.epoch }).from(householdSettings);
-    return { ...snap, epoch: settings?.epoch ?? null, app: appVersions() };
+    return { ...snap, epoch: settings?.epoch ?? null, app: appVersions(), receiptReading };
   });
 }
 

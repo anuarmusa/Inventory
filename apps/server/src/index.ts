@@ -4,6 +4,7 @@ import { buildApp } from './app.ts';
 import { createDb } from './db/client.ts';
 import { loadDevEnv } from './env.ts';
 import { scheduleNightlyBackup } from './ops/nightly.ts';
+import { readerFromEnv } from './receipts/config.ts';
 
 loadDevEnv();
 
@@ -29,6 +30,9 @@ const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL is not set');
 const { db } = createDb(databaseUrl);
 
+// Reading Receipts (spec §14) is on only when both OPENAI_API_KEY and OPENAI_MODEL are set.
+const receipts = readerFromEnv(process.env);
+
 const app = buildApp({
   webRoot,
   logger: true,
@@ -39,7 +43,9 @@ const app = buildApp({
   serverVersion: process.env.SERVER_VERSION || packageVersion(),
   backupStatusFile: process.env.BACKUP_STATUS_FILE || undefined,
   publicAddress: process.env.PUBLIC_ADDRESS || undefined,
+  receiptReader: receipts.reader,
 });
+app.log.info(receipts.message);
 await app.listen({ host: '0.0.0.0', port });
 
 // Nightly backup at 03:00 (in the image; BACKUP_SCRIPT is unset on the dev PC).

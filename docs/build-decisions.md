@@ -195,3 +195,13 @@ After moving the server to a new address, a paired phone had no way to switch: S
 - **Theme from the app icon**: sky blue (`#1273de`, gradient `#0a5fcc` → `#64b2f8`) on a pale blue page (`#eaf4fe`). Cards are frosted glass: translucent white with a bright rim. On Android, glass has no elevation shadow, which would show through as a grey smudge; only the solid primary button keeps a soft blue glow.
 - **The main tabs sit on a soft blue gradient** that shows through the cards. The tab bar is translucent, with a tint behind the open tab. To buy and Locations use cyan, so they stand apart from the brand blue.
 - **The web dashboard keeps its teal look** for now.
+
+## Reading receipts: the server side (#70)
+
+- **Photos travel inside the read request** (`POST /receipts/read`, JSON with 1–3 base64 photos) instead of going through the photo upload first. The photo store is write-once and doesn't know which Device uploaded what, so deleting receipt photos would have needed new bookkeeping; never storing them is simpler and keeps "nothing about the Receipt is kept" true by construction.
+- **Supplies are shown to the model as S1, S2…**, not by id, so it never has to copy a UUID; the server maps them back. An unknown reference becomes a new Supply.
+- **The server cleans up every reply** before the phone sees it: whole quantities of at least 1, weighed items at 1, a unit that is a word (never "400g"), exactly one of Supply or new Supply on goods, and **one line per Supply** (bought twice, or the same new Supply suggested twice, is merged and quantities added), so the phone never creates the same Supply twice.
+- **`OPENAI_REASONING_EFFORT`** (optional): with gpt-5 at its default, the two-photo mock receipt took 64 s and about 7,800 output tokens; at `low`, 20–36 s and about 3,000–5,400, with the same lines found. It is left out of the request when unset, since models without reasoning reject it.
+- **Tested with synthetic receipts** from made-up shops (supermarket over two overlapping photos, a pharmacy, a faded tilted minimart, a restaurant bill) rendered by headless Chrome. All goods found, extras skipped; the restaurant bill gives "no goods". A quantity printed ambiguously (the same item on two lines) came out as 2 one run and 3 the next, which the review screen lets the household fix.
+- **`test-receipts/` is kept out of git and out of Docker images**, since real receipts show card digits.
+

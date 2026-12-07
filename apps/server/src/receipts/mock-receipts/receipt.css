@@ -1,0 +1,12 @@
+/* A thermal-paper look for the synthetic test receipts. */
+body { margin: 0; background: #d8d4cc; }
+.paper { width: 330px; margin: 12px auto; padding: 18px 16px 26px; background: #fbfaf6; color: #222;
+  font: 13px/1.35 'Courier New', Consolas, monospace; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.faded .paper { color: #8a8780; filter: blur(.35px); transform: rotate(-1.2deg); }
+h1 { font-size: 15px; text-align: center; margin: 0; letter-spacing: 1px; }
+.c { text-align: center; }
+.r { display: flex; justify-content: space-between; gap: 8px; }
+.r span:first-child { flex: 1; }
+.sub { padding-left: 14px; }
+hr { border: 0; border-top: 1px dashed #555; margin: 6px 0; }
+b { font-weight: 700; }
