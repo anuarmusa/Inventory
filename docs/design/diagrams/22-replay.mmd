@@ -1,0 +1,10 @@
+flowchart TB
+  rec["record(action)"] --> unsent[("unsent_actions, in order")]
+  rec --> sync["sync: push, then pull"]
+  sync -- "new rows stored" --> pulled[("server_rows: last pulled state")]
+  sync -- "accepted ids dropped" --> unsent
+  pulled --> rp["replay()"]
+  unsent --> rp
+  rp --> view["Inventory view: what every screen shows"]
+  view --> rules["shared rules: Low stock, Near expiry, Shopping list"]
+  rules --> scr["Home tiles, lists, 09:00 summary"]

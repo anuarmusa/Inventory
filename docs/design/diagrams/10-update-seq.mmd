@@ -1,0 +1,17 @@
+sequenceDiagram
+  autonumber
+  participant A as App
+  participant S as Server
+  participant I as Android installer
+  A->>S: any sync
+  S-->>A: app: {latest, minimum, notes}
+  alt latest newer than installed
+    A->>A: Home banner Update available (dismissible)
+  else installed below minimum
+    A->>A: red banner Update needed to sync, sync waits
+  end
+  A->>S: sync first, if still accepted
+  A->>S: GET /apk/download
+  S-->>A: inventory-X.apk
+  A->>I: open the installer (first time: allow Install unknown apps)
+  Note over A,I: Same signing key: installs over the old app,<br/>so unsent Actions survive

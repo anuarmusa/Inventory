@@ -1,0 +1,32 @@
+flowchart TB
+  subgraph screens["Screens: src/app (Expo Router)"]
+    direction LR
+    tabs["Tabs: Home, Supplies,<br/>Assets, Activity, Settings"]
+    scan["scan/: camera, receipt,<br/>questions, review, use"]
+    detail["supply, asset, location, label,<br/>count, fix, redo, checking,<br/>merge, unsent, lists"]
+    connect["connect/, pair,<br/>switch-server"]
+  end
+  subgraph state["State"]
+    direction LR
+    session["SessionProvider<br/>inventory view, record(), sync()"]
+    basket["BasketProvider<br/>Basket for the scan flow"]
+  end
+  subgraph core["Core services"]
+    direction LR
+    engine["sync/engine<br/>push, pull, commit"]
+    replay["replay():<br/>rows + unsent"]
+    api["api/client<br/>5 s timeout"]
+    alerts["alerts/<br/>09:00 summary"]
+    updates["updates/<br/>banner, install"]
+    photos["photos/<br/>resize, upload"]
+  end
+  subgraph store["On the phone"]
+    direction LR
+    sqlite[("inventory.db<br/>app_meta, server_rows,<br/>unsent_actions")]
+    sec[("SecureStore<br/>Device key")]
+    files[["photo folders"]]
+  end
+  screens --> state
+  state --> core
+  core --> store
+  api -- "HTTP" --> server[("Home server")]

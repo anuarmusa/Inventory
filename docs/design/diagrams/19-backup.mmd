@@ -1,0 +1,12 @@
+flowchart TB
+  subgraph nightly["Every night at 03:00, in the app container"]
+    direction LR
+    n1["pg_dump"] --> n2["photos.tar"] --> n3["/data/backups/stamp/"] --> n4["copy to USB"] --> n5["delete > 14 days"] --> n6["last-backup.json<br/>(footer)"]
+  end
+  subgraph restore["Restore: scripts/restore.sh backup"]
+    direction LR
+    r1["stop app"] --> r2["restore database<br/>+ photos"] --> r3["new restore epoch"] --> r4["start app"]
+  end
+  nightly -. "pnpm run backups:pull" .-> pc["Dev PC copy: backups-from-server/"]
+  nightly --> restore
+  r3 -. "phones see a new epoch: full resync" .-> ph["Phones"]

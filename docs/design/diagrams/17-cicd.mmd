@@ -1,0 +1,15 @@
+flowchart TB
+  dev["Dev PC: git push"] --> gh["GitHub<br/>PRs, issues"]
+  dev --> gl["GitLab master"]
+  subgraph pipe["GitLab pipeline, runner on the home server"]
+    t["test<br/>node:24-slim + throwaway postgres:17<br/>pnpm install --frozen-lockfile<br/>pnpm typecheck, pnpm test"]
+    b["build, default branch only<br/>docker build: inventory-app:version-sha"]
+    d["deploy, default branch only<br/>scripts/ci-deploy.sh"]
+    t --> b --> d
+  end
+  gl --> t
+  d --> c1["copy compose.yaml + scripts<br/>to /srv/inventory"]
+  c1 --> c2["set APP_VERSION and<br/>PREVIOUS_APP_VERSION in .env"]
+  c2 --> c3["docker compose up -d"]
+  c3 --> c4["wait for health,<br/>keep the last 2 images"]
+  apkb["APK built on the dev PC<br/>build:apk"] -.-> man["copied by hand to<br/>/srv/inventory/apk/ + latest.json"]

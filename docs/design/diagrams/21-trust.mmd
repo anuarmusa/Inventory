@@ -1,0 +1,16 @@
+flowchart TB
+  guest["Guest Wi-Fi, internet"] -. "blocked by ufw and the router" .-x server
+  subgraph trusted["Trusted: the home Wi-Fi"]
+    direction LR
+    anyone["Anyone on the Wi-Fi"]
+    paired["Paired phone<br/>holds a Device key"]
+  end
+  subgraph server["Home server"]
+    direction LR
+    open["Open on the LAN:<br/>dashboard, /web API,<br/>download page, pairing offer,<br/>GET /photos, /apk"]
+    keyed["Needs a Device key:<br/>/sync/*, PUT /photos,<br/>/receipts/read"]
+    secrets[(".env, mode 0600:<br/>DB password, OpenAI key")]
+  end
+  anyone --> open
+  paired --> keyed
+  keyed -. "the only outbound call" .-> oa["OpenAI API, HTTPS"]

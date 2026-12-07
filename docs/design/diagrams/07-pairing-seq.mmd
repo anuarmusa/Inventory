@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  actor U as Person
+  participant W as Download page
+  participant S as Server
+  participant A as App on the phone
+  U->>W: open http://server/app
+  W->>S: POST /pairing/offers
+  S-->>W: 6-digit code valid 10 min, server address,<br/>app link inventory://pair, QR content
+  alt Same phone
+    U->>A: tap Connect this phone (opens the app link)
+  else Another screen
+    U->>A: scan the QR, or type address + code
+  end
+  A->>S: POST /pairing/redeem {code, name, model, previousKey}
+  S->>S: code unused, not expired, not rate-limited
+  S-->>A: {deviceId, deviceKey, name}
+  A->>A: keep the key in SecureStore
+  A->>S: first full sync, pull since 0
+  Note over A: The app is usable only after pairing<br/>and one full sync at home

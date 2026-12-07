@@ -1,0 +1,15 @@
+stateDiagram-v2
+  [*] --> Empty
+  Empty --> Scanning: I bought some
+  Empty --> Reading: Read a receipt
+  Scanning --> Scanning: scan adds a line /\nrepeat adds units per scan
+  Reading --> Reading: add up to 5 photos
+  Reading --> Empty: failed: Retake / Scan items instead
+  Reading --> Questions: lines read
+  Scanning --> Questions: Done scanning
+  Questions --> Questions: next line needing an answer\n(new product, shop-weighed,\nconfirm Supply, expiry)
+  Questions --> Review: no questions left
+  Review --> Questions: change Supply / bring back
+  Review --> Review: Put away ready lines,\nunplaced lines wait
+  Review --> [*]: all put away (Undo toast 6 s)
+  Review --> Empty: Cancel
