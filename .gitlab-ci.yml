@@ -18,7 +18,7 @@ default:
 variables:
   NODE_IMAGE: node:24-slim
   # Shown as the environment's link in GitLab; override in Settings → CI/CD → Variables.
-  APP_URL: http://10.44.60.193
+  APP_URL: http://10.44.61.8
   # A runner-host network and database per job, removed in after_script.
   CI_NET: inventory-ci-$CI_JOB_ID
 
