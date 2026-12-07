@@ -32,7 +32,7 @@ export default function Checking() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[ui.screen, { paddingTop: 16 }]}>
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[ui.scroll, { paddingTop: 16 }]}>
       <Stack.Screen options={{ headerShown: true, title: 'Needs checking' }} />
       <SyncStatusBar />
       {open.length === 0 && <Text style={ui.mute}>Nothing needs checking.</Text>}

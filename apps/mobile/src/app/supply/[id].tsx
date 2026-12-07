@@ -32,7 +32,7 @@ export default function SupplyPage() {
   }
   const { supply } = d;
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[ui.screen, { paddingTop: 16 }]}>
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[ui.scroll, { paddingTop: 16 }]}>
       <Stack.Screen options={{ headerShown: true, title: supply.name }} />
       <SyncStatusBar />
       {supply.deletedAt && (

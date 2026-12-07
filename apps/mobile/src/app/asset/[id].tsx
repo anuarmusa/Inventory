@@ -74,7 +74,7 @@ export default function AssetPage() {
   );
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[ui.screen, { paddingTop: 16 }]} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[ui.scroll, { paddingTop: 16 }]} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ headerShown: true, title: asset.name }} />
       <SyncStatusBar />
       {asset.disposedAt && (

@@ -5,3 +5,5 @@ node_modules
 .git
 docs
 prototypes
+# Real receipt photos (spec §14) never go into an image.
+test-receipts

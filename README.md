@@ -58,7 +58,7 @@ Local database changes: edit `apps/mobile/src/db/schema.ts`, then `pnpm --filter
 
 ## Deploying and operating
 
-The home server runs `compose.yaml` from `/srv/inventory`, with its `.env` (database password, `TZ`, `APP_VERSION`). Everything it keeps lives there: `db/`, `photos/`, `apk/` and `backups/`. First-time setup is a step-by-step wizard (see "First server setup" below).
+The home server runs `compose.yaml` from `/srv/inventory`, with its `.env` (database password, `TZ`, `APP_VERSION`, and optionally `OPENAI_API_KEY`, `OPENAI_MODEL` and `OPENAI_REASONING_EFFORT` for reading receipts). Everything it keeps lives there: `db/`, `photos/`, `apk/` and `backups/`. First-time setup is a step-by-step wizard (see "First server setup" below).
 
 - **Deploy** from the dev PC: `pnpm run deploy`. It bumps the version, asks for a one-line "what's new", builds the APK and the image, copies them over SSH (`DEPLOY_HOST` in `.env`), and starts the new version. Commit the version bump afterwards. `pnpm run deploy -- --dry-run --notes "…"` prints the steps without running them.
 - **On start** the app takes a backup, applies pending migrations, then serves. If a migration fails, the container stops and leaves `MIGRATION_FAILED`.
@@ -94,7 +94,7 @@ sudo gitlab-runner register --non-interactive \
 sudo systemctl restart gitlab-runner
 ```
 
-Optional `.env` settings: `HTTP_PORT` (default 80) and `PUBLIC_ADDRESS` (e.g. `http://<server ip>`). With a USB backup drive, mount it at `/mnt/inventory-usb` and drop `BACKUP_USB=off`.
+Optional `.env` settings: `HTTP_PORT` (default 80), `PUBLIC_ADDRESS` (e.g. `http://<server ip>`), and `OPENAI_API_KEY` + `OPENAI_MODEL` (+ `OPENAI_REASONING_EFFORT`) to turn on reading receipts. With a USB backup drive, mount it at `/mnt/inventory-usb` and drop `BACKUP_USB=off`.
 
 ## First server setup
 
@@ -104,7 +104,7 @@ Run once, from the repo root on the dev PC, in Git Bash: `scripts/setup-server.s
 2. Reserving the server's address in the router (writes `SERVER_IP` and `DEPLOY_HOST` to `.env`).
 3. An SSH key from this PC.
 4. Docker on the server.
-5. `/srv/inventory` and the server's `.env`, with a new database password for your password manager.
+5. `/srv/inventory` and the server's `.env`, with a new database password for your password manager, and optionally an OpenAI key and model for reading receipts.
 6. ufw: ports 80 and SSH, from the home network only.
 7. The USB backup drive: formatted as ext4 if needed (with a confirmation), mounted at `/mnt/inventory-usb`, and marked for backups.
 8. The app's release signing key, kept in `~/.inventory/` outside the repo. Its password goes in your password manager and is never stored on disk.
@@ -112,3 +112,17 @@ Run once, from the repo root on the dev PC, in Git Bash: `scripts/setup-server.s
 10. The first `pnpm run deploy`.
 11. A test backup and restore.
 12. Copies of the backups and the signing key off the server.
+
+## Reading receipts
+
+Phones can photograph a shop receipt and have it read into the basket (spec §14). It is on only when the server's `.env` has `OPENAI_API_KEY` and `OPENAI_MODEL` (a model that reads images and supports structured outputs); `OPENAI_REASONING_EFFORT=low` makes reasoning models such as gpt-5 faster and cheaper. The OpenAI API is billed per use, separately from any ChatGPT subscription: set a monthly spend limit at platform.openai.com.
+
+To try the reading without a phone, put receipt photos in `test-receipts/` (git-ignored; `shop-1.jpg`, `shop-2.jpg` are read as one receipt) and run:
+
+```bash
+node scripts/render-mock-receipts.mjs                     # optional: synthetic receipts into test-receipts/mock/
+pnpm --filter @inventory/server receipts:try [folder] [--price-in <$/1M> --price-out <$/1M>]
+```
+
+It calls the OpenAI API, so each run costs a little.
+

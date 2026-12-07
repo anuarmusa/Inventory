@@ -210,6 +210,11 @@ export MSYS_NO_PATHCONV=1
 # ssh to the server; -t when the command needs sudo's password.
 on_server() { ssh -o ConnectTimeout=10 "$SERVER_USER@$SERVER_IP" "$@"; }
 on_server_tty() { ssh -t -o ConnectTimeout=10 "$SERVER_USER@$SERVER_IP" "$@"; }
+# remote_env_set KEY VALUE upserts KEY=VALUE in the server's .env, kept at mode 0600. The value goes
+# over stdin, never on a command line, so a key can't show up in the server's process list.
+remote_env_set() {
+  printf '%s\n' "$2" | on_server "umask 077; f=$REMOTE/.env; IFS= read -r v; { grep -v '^$1=' \"\$f\" || true; printf '%s=%s\n' '$1' \"\$v\"; } > \"\$f.tmp\" && mv \"\$f.tmp\" \"\$f\""
+}
 
 banner "Inventory: first server setup"
 
@@ -293,6 +298,24 @@ EOF
   step "Save the database password in your password manager as \"Inventory database\":"
   note "    $db_password"
   pause "Press Enter once it's saved"
+fi
+
+say "Optional: reading receipts (spec §14). A phone photographs a shop receipt and OpenAI reads it into the basket."
+step "The OpenAI API is billed per use, separately from any ChatGPT subscription."
+step "Make a key at platform.openai.com, and set a monthly spend limit there."
+step "Leave these blank to keep reading receipts off. You can run this stage again later."
+ask_secret OPENAI_API_KEY "OpenAI API key (it isn't shown):" || OPENAI_API_KEY=
+if [[ -n "$OPENAI_API_KEY" ]]; then
+  ask OPENAI_MODEL "Model (one that reads images and supports structured outputs, e.g. gpt-5):" || OPENAI_MODEL=
+  ask OPENAI_REASONING_EFFORT "Reasoning effort for reasoning models such as gpt-5 [low; blank for other models]:" || OPENAI_REASONING_EFFORT=
+fi
+if [[ -n "$OPENAI_API_KEY" && -n "$OPENAI_MODEL" ]]; then
+  remote_env_set OPENAI_API_KEY "$OPENAI_API_KEY"
+  remote_env_set OPENAI_MODEL "$OPENAI_MODEL"
+  remote_env_set OPENAI_REASONING_EFFORT "$OPENAI_REASONING_EFFORT"
+  say "✓ Reading receipts is set up in $REMOTE/.env (it starts with the next deploy)."
+else
+  say "Reading receipts left as it was (off unless set before)."
 fi
 pause
 

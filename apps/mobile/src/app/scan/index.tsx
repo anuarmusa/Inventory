@@ -1,9 +1,11 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KEYS } from '../../session/session';
 import { useSession } from '../../session/SessionProvider';
+import { phoneStore } from '../../session/store';
 import { addScan, lineQuantity, supplyOf } from '../../scan/basket';
 import { useBasket } from '../../scan/BasketProvider';
 import { identify, NOT_OURS, type Scanned } from '../../scan/identify';
@@ -18,7 +20,7 @@ const SAME_CODE_MS = 2_000;
  * keeps the camera open: each scan adds a line to the basket until "Done scanning".
  */
 export default function Scan() {
-  const { inventory } = useSession();
+  const { inventory, syncState } = useSession();
   const { basket, update, lookUp, clear } = useBasket();
   const [permission, requestPermission] = useCameraPermissions();
   const insets = useSafeAreaInsets();
@@ -36,6 +38,9 @@ export default function Scan() {
     }, []),
   );
   const shopping = basket.lines.length > 0;
+  // A Receipt's Basket holds only that Receipt's goods (spec §14): no scans are added to it.
+  const fromReceipt = Boolean(basket.receipt);
+  const receiptReading = useReceiptReading(syncState.receiptReading);
 
   const addToBasket = (scanned: Scanned) => {
     setMessage({ text: addScan(basket, scanned, inventory).message, warn: scanned.kind !== 'product' });
@@ -47,7 +52,7 @@ export default function Scan() {
     const now = Date.now();
     const seen = last.current;
     last.current = { text: data, at: now };
-    if (!focused.current || choosing || (seen && seen.text === data && now - seen.at < SAME_CODE_MS)) return;
+    if (!focused.current || choosing || fromReceipt || (seen && seen.text === data && now - seen.at < SAME_CODE_MS)) return;
 
     const scanned = identify(data, inventory);
     switch (scanned.kind) {
@@ -72,7 +77,7 @@ export default function Scan() {
   const cancel = () => {
     if (!shopping) return router.back();
     Alert.alert('Leave the basket?', 'Nothing in it has been put away.', [
-      { text: 'Keep scanning', style: 'cancel' },
+      { text: fromReceipt ? 'Keep it' : 'Keep scanning', style: 'cancel' },
       {
         text: 'Leave',
         style: 'destructive',
@@ -108,7 +113,19 @@ export default function Scan() {
         onBarcodeScanned={onScanned}
       />
       <View style={[styles.panel, { paddingBottom: 16 + insets.bottom }]}>
-        {choosing ? (
+        {fromReceipt ? (
+          <>
+            <Text style={ui.body}>This basket was read from a receipt, so nothing more can be scanned into it.</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable style={[ui.secondary, { flex: 1 }]} onPress={cancel}>
+                <Text style={ui.secondaryText}>Cancel</Text>
+              </Pressable>
+              <Pressable style={[ui.primary, { flex: 2 }]} onPress={() => router.push('/scan/questions')}>
+                <Text style={ui.primaryText}>Back to the receipt</Text>
+              </Pressable>
+            </View>
+          </>
+        ) : choosing ? (
           <Choose
             scanned={choosing}
             onBought={() => {
@@ -138,6 +155,11 @@ export default function Scan() {
                 })}
               </ScrollView>
             )}
+            {!shopping && receiptReading && (
+              <Pressable style={ui.secondary} onPress={() => router.push('/scan/receipt')}>
+                <Text style={ui.secondaryText}>Read a receipt instead</Text>
+              </Pressable>
+            )}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Pressable style={[ui.secondary, { flex: 1 }]} onPress={cancel}>
                 <Text style={ui.secondaryText}>{shopping ? 'Cancel' : 'Back'}</Text>
@@ -153,6 +175,18 @@ export default function Scan() {
       </View>
     </View>
   );
+}
+
+/**
+ * Whether to offer "Read a receipt": what the last sync said, or (before one this session, e.g.
+ * away from home) what the server said last time.
+ */
+function useReceiptReading(fromSync: boolean | null): boolean {
+  const [stored, setStored] = useState(false);
+  useEffect(() => {
+    void phoneStore.get(KEYS.receiptReading).then((v) => setStored(v === '1'));
+  }, []);
+  return fromSync ?? stored;
 }
 
 /** "I bought some / I used some / Just show me" after the first product scan. */

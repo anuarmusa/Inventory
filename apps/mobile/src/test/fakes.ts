@@ -35,6 +35,8 @@ export interface FakeServer extends Api {
   redeemError?: ApiError;
   /** Called during a push, before it answers. */
   duringPush?: () => Promise<void>;
+  /** What pulls report about reading Receipts. */
+  receiptReading?: boolean;
 }
 
 export function fakeServer(): FakeServer {
@@ -56,7 +58,10 @@ export function fakeServer(): FakeServer {
     async pull(_server, key, since) {
       if (server.pullError) throw server.pullError;
       server.pulls.push({ key, since });
-      return { seq: server.seq, changes: server.rows, app: { latest: null, minimum: '0.1.0' }, epoch: server.epoch };
+      return { seq: server.seq, changes: server.rows, app: { latest: null, minimum: '0.1.0' }, epoch: server.epoch, receiptReading: server.receiptReading };
+    },
+    async readReceipt() {
+      return { lines: [] };
     },
     async push(_server, key, body) {
       if (server.pushError) throw server.pushError;

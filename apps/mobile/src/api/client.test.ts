@@ -42,6 +42,35 @@ describe('api client', () => {
     await expect(createApi(hang, 20).pull('http://192.168.1.10', 'key', 0)).rejects.toMatchObject({ reason: 'unreachable' });
   });
 
+  it('sends a Receipt’s photos to be read, and explains why one couldn’t be', async () => {
+    let sent: { url: string; body: unknown } | undefined;
+    const ok = (async (url: string, init?: RequestInit) => {
+      sent = { url, body: JSON.parse(String(init?.body)) };
+      return new Response(JSON.stringify({ lines: [] }), { status: 200 });
+    }) as typeof fetch;
+    const photos = [{ mediaType: 'image/jpeg' as const, data: 'AAAA' }];
+    await expect(createApi(ok).readReceipt('http://192.168.1.10', 'key', { photos })).resolves.toEqual({ lines: [] });
+    expect(sent).toEqual({ url: 'http://192.168.1.10/receipts/read', body: { photos } });
+    for (const error of ['reading_off', 'unreadable', 'no_goods', 'reader_failed']) {
+      const api = createApi(respond(422, { error, message: 'm' }));
+      await expect(api.readReceipt('http://x', 'key', { photos })).rejects.toMatchObject({ reason: error });
+    }
+  });
+
+  it('waits much longer for a Receipt than for a sync', async () => {
+    const slow = ((_url: string, init?: RequestInit) =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(new Response(JSON.stringify({ lines: [] }), { status: 200 })), 60);
+        init?.signal?.addEventListener('abort', () => {
+          clearTimeout(timer);
+          reject(new Error('aborted'));
+        });
+      })) as typeof fetch;
+    // A sync gives up after 20 ms here; reading the same slow answer still succeeds.
+    await expect(createApi(slow, 20).pull('http://x', 'key', 0)).rejects.toMatchObject({ reason: 'unreachable' });
+    await expect(createApi(slow, 20).readReceipt('http://x', 'key', { photos: [{ mediaType: 'image/jpeg', data: 'AAAA' }] })).resolves.toEqual({ lines: [] });
+  });
+
   it('labels unexpected failures as server errors', async () => {
     const api = createApi(respond(500, { nope: true }));
     await expect(api.redeem('http://x', { code: '123456', name: 'a', model: null, previousKey: null })).rejects.toMatchObject({

@@ -38,6 +38,10 @@ services:
       TZ: ${TZ:-Asia/Kuala_Lumpur}
       PUBLIC_ADDRESS: ${PUBLIC_ADDRESS:-}
       BACKUP_USB: ${BACKUP_USB:-required}
+      # Reading Receipts (spec §14): on only when both are set. Billed by OpenAI per use.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      OPENAI_REASONING_EFFORT: ${OPENAI_REASONING_EFFORT:-}
     volumes:
       # photos/, apk/ and backups/ live here.
       - ${DATA_DIR:-/srv/inventory}:/data

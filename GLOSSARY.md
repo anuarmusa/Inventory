@@ -30,6 +30,14 @@ _Avoid_: Consumable, stock item, product
 A quantity of one supply bought together, kept in one location, and sharing one expiry date (or none). When a supply is used, the oldest batch is used first.
 _Avoid_: Lot, purchase, stock entry
 
+**Basket**:
+The things just bought, gathered by scanning them or by reading a receipt, then checked and put away as batches. A basket filled from a receipt holds only that receipt's goods.
+_Avoid_: Cart, order, purchase
+
+**Receipt**:
+A shop's printed record of what was bought, photographed to fill a basket. A receipt is read, not kept: once its basket is put away, only the batches remain.
+_Avoid_: Invoice, bill, purchase
+
 **Asset**:
 A long-lived belonging tracked as one individual thing, such as a TV or a drill, kept for maintenance, moving, or insurance.
 _Avoid_: Durable, equipment, possession

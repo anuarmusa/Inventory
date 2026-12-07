@@ -63,6 +63,19 @@ describe('syncing', () => {
     expect(JSON.parse(store.data[KEYS.appVersions]!)).toEqual({ latest: null, minimum: '0.1.0' });
   });
 
+  it('remembers whether the server can read Receipts, so the button shows away from home too', async () => {
+    const { engine, store, server } = readyPhone();
+    server.receiptReading = true;
+    await engine.sync();
+    expect(engine.state().receiptReading).toBe(true);
+    expect(store.data[KEYS.receiptReading]).toBe('1');
+    // A server that doesn't say (older than this feature) can't read them.
+    server.receiptReading = undefined;
+    await engine.sync();
+    expect(engine.state().receiptReading).toBe(false);
+    expect(store.data[KEYS.receiptReading]).toBe('0');
+  });
+
   it('records Actions with this Device, its clock and a new id', async () => {
     const { engine, server } = readyPhone();
     server.pushError = new ApiError('unreachable', 'offline');

@@ -4,7 +4,7 @@ import { describeAction } from '@inventory/shared';
 import { editableQuantity, statusLine, withQuantity } from './describe';
 import { inventoryFrom, type SupplyRow } from '@inventory/shared';
 
-const idle: SyncState = { home: true, syncing: false, problem: null, lastSyncedAt: null, app: null };
+const idle: SyncState = { home: true, syncing: false, problem: null, lastSyncedAt: null, app: null, receiptReading: null };
 
 describe('the status bar', () => {
   it('says home and synced, or away with the unsent count', () => {
