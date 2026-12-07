@@ -1,16 +1,16 @@
 import { inventoryFrom, MAX_RECEIPT_PHOTOS } from '@inventory/shared';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router as mockRouter } from 'expo-router';
-import { ApiError } from '../../api/client';
-import ReadReceipt from './receipt';
+import { ApiError } from '../api/client';
+import ReadReceipt from '../app/scan/receipt';
 
 jest.mock('expo-router', () => ({ router: { replace: jest.fn(), back: jest.fn() } }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-jest.mock('../../photos/receiptPhotos', () => ({
+jest.mock('../photos/receiptPhotos', () => ({
   takeReceiptPhoto: jest.fn(async () => ({ mediaType: 'image/jpeg', data: 'AAAA', preview: 'data:image/jpeg;base64,AAAA' })),
 }));
 const mockStore: Record<string, string> = {};
-jest.mock('../../session/store', () => ({
+jest.mock('../session/store', () => ({
   phoneStore: {
     get: async (k: string) => mockStore[k] ?? null,
     set: async (k: string, v: string) => {
@@ -19,14 +19,14 @@ jest.mock('../../session/store', () => ({
   },
 }));
 const mockRead = jest.fn();
-jest.mock('../../api/client', () => {
-  const actual = jest.requireActual('../../api/client');
+jest.mock('../api/client', () => {
+  const actual = jest.requireActual('../api/client');
   return { ...actual, createApi: () => ({ readReceipt: (...a: unknown[]) => mockRead(...a) }) };
 });
 const mockInventory = inventoryFrom({ locations: [], supplies: [], barcodes: [], labels: [] });
-jest.mock('../../session/SessionProvider', () => ({ useSession: () => ({ inventory: mockInventory }) }));
+jest.mock('../session/SessionProvider', () => ({ useSession: () => ({ inventory: mockInventory }) }));
 const mockUpdate = jest.fn();
-jest.mock('../../scan/BasketProvider', () => ({ useBasket: () => ({ update: mockUpdate }) }));
+jest.mock('./BasketProvider', () => ({ useBasket: () => ({ update: mockUpdate }) }));
 
 beforeEach(() => {
   jest.clearAllMocks();

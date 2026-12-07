@@ -3,8 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { createContext, type ReactNode, useState } from 'react';
 import { router as mockRouter } from 'expo-router';
 import { StyleSheet } from 'react-native';
-import { answerReceiptLine, type Basket, fillFromReceipt, noDatesForAny } from '../../scan/basket';
-import Review from './review';
+import { answerReceiptLine, type Basket, fillFromReceipt, noDatesForAny } from './basket';
+import Review from '../app/scan/review';
 
 // ── The screen's surroundings, as small fakes ─────────────────────────────
 let mockIds = 0;
@@ -12,7 +12,7 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => `cccccccc-cccc-4ccc-8ccc-${S
 jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), replace: jest.fn(), navigate: jest.fn() }, Redirect: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 const mockToast = jest.fn();
-jest.mock('../../ui/Toast', () => ({ useToast: () => (t: unknown) => mockToast(t) }));
+jest.mock('../ui/Toast', () => ({ useToast: () => (t: unknown) => mockToast(t) }));
 
 const PANTRY = '22222222-2222-4222-8222-222222222222';
 const FRIDGE = '24242424-2424-4424-8424-242424242424';
@@ -43,13 +43,13 @@ const mockInventory = inventoryFrom({
 
 let mockActions = 0;
 const mockRecord = jest.fn(async (body: { type: string }) => ({ ...body, id: `action-${++mockActions}` }));
-jest.mock('../../session/SessionProvider', () => ({
+jest.mock('../session/SessionProvider', () => ({
   useSession: () => ({ inventory: mockInventory, record: mockRecord, dropUnsent: jest.fn(async () => true) }),
 }));
 
 // The Basket lives in a test provider, so the screen's changes show on the next render.
 const mockBasketContext = createContext<{ basket: Basket; update(c: (b: Basket) => Basket): void; clear(): void } | null>(null);
-jest.mock('../../scan/BasketProvider', () => ({ useBasket: () => require('react').useContext(mockBasketContext) }));
+jest.mock('./BasketProvider', () => ({ useBasket: () => require('react').useContext(mockBasketContext) }));
 function WithBasket({ initial, children }: { initial: Basket; children: ReactNode }) {
   const [basket, setBasket] = useState(initial);
   return (
