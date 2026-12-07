@@ -1,0 +1,11 @@
+flowchart TB
+  orig["Original Action, e.g. supply.used 2"]
+  orig -->|Undo| u["action.undone {targetActionId}"]
+  orig -->|Correction| c["action.corrected<br/>{targetActionId, corrected: used 3}"]
+  u --> s1{"newer Stocktake<br/>on that Supply?"}
+  s1 -- yes --> r1["recorded, amount unchanged:<br/>the count wins"]
+  s1 -- no --> r2["reverse exactly: refill the Batches<br/>it took from, recreate emptied ones"]
+  c --> r3["reverse the original, then<br/>apply the corrected body"]
+  r2 --> mark["original marked reversed,<br/>struck through in history"]
+  r3 --> mark
+  mark --> mm["its open Mismatches close,<br/>resolution: undone"]

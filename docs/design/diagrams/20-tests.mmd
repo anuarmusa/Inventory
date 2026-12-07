@@ -1,0 +1,21 @@
+flowchart TB
+  subgraph unit["Fast, no I/O"]
+    sh["packages/shared (Vitest)<br/>rules, Actions, replay, lists,<br/>history, mismatches, labels"]
+    mb["apps/mobile (Jest, jest-expo)<br/>basket, receipt basket, engine,<br/>api client, alerts, updates"]
+  end
+  subgraph screen["Screens"]
+    rn["React Native Testing Library<br/>Put away review, receipt screen"]
+    wb["apps/web (Vitest + jsdom)<br/>dashboard, labels, download page"]
+  end
+  subgraph integ["With a real PostgreSQL"]
+    sv["apps/server (Vitest)<br/>sync, undo, pairing, photos,<br/>receipts, web, schema"]
+  end
+  subgraph manual["Manual, on demand"]
+    tr["receipts:try against OpenAI<br/>(real or mock receipts)"]
+    dk["docker compose up --build<br/>on the dev PC (:8080)"]
+    ph["test APK from Docker's /app<br/>on a real phone"]
+  end
+  unit --> screen --> integ --> manual
+  ci["GitLab test job runs<br/>pnpm typecheck + pnpm test"] -.-> unit
+  ci -.-> screen
+  ci -.-> integ

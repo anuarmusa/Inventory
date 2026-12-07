@@ -1,0 +1,24 @@
+flowchart TB
+  internet(("Internet"))
+  router["Home router<br/>DHCP reservation for the server<br/>guest Wi-Fi for visitors"]
+  internet --- router
+  subgraph lan["Home LAN"]
+    subgraph server["Ubuntu server 10.44.61.8"]
+      ufw["ufw: port 80 + SSH<br/>from the LAN only"]
+      docker["Docker Engine + Compose"]
+      runner["gitlab-runner (shell executor)<br/>tag: inventory-server"]
+      srvdir[["/srv/inventory<br/>compose.yaml, .env, scripts/<br/>db/ photos/ apk/ backups/"]]
+      usbm[["/mnt/inventory-usb<br/>nofail mount"]]
+      ufw --> docker
+      runner --> docker
+      docker --- srvdir
+      docker --- usbm
+    end
+    phones["Android phones"]
+    devpc["Dev PC (Windows)<br/>Docker Desktop on :8080<br/>Android SDK, JDK 17"]
+  end
+  router --- server
+  router --- phones
+  router --- devpc
+  phones -- "http://10.44.61.8" --> ufw
+  devpc -- "SSH, backups:pull" --> ufw

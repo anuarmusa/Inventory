@@ -1,0 +1,9 @@
+flowchart TD
+  start(["app container starts: ops/start.sh"]) --> mf{"/data/MIGRATION_FAILED<br/>exists?"}
+  mf -- yes --> stop1["refuse to start: log the failed version<br/>and its backup; fix it, or scripts/rollback.sh"]
+  mf -- no --> bk["backup: pg_dump + photos<br/>to /data/backups/time-start-version"]
+  bk --> mig{"pending Drizzle<br/>migrations?"}
+  mig -- none --> serve
+  mig -- some --> run["apply migrations"]
+  run -- ok --> rec["record migrated-version.json"] --> serve(["Fastify listens on :80<br/>/health answers ok"])
+  run -- fails --> mark["write /data/MIGRATION_FAILED<br/>version, time, backup"] --> stop2["container stops"]

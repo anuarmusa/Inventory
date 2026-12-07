@@ -1,0 +1,21 @@
+flowchart LR
+  idx["index.ts<br/>env, DB pool,<br/>receipt reader,<br/>nightly timer"] --> app["app.ts<br/>buildApp()"]
+  app --> health["GET /health"]
+  app --> apk["apk-routes"]
+  app --> sync["sync/routes<br/>push, pull"]
+  app --> pair["pairing/routes"]
+  app --> photo["photo-routes"]
+  app --> rec["receipts/routes"]
+  app --> webr["web-routes"]
+  app --> stat["static web +<br/>SPA fallback"]
+  sync --> applyA["sync/apply<br/>Actions, Mismatches"]
+  sync --> undo["sync/undo"]
+  webr --> applyA
+  sync --> auth["sync/auth<br/>Device key"]
+  photo --> auth
+  rec --> auth
+  rec --> reader["receipts/reader<br/>+ openai-reader"]
+  applyA --> drz["db/schema<br/>(Drizzle)"]
+  pair --> drz
+  undo --> drz
+  drz --> pg[("PostgreSQL")]

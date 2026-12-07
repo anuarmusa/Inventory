@@ -1,0 +1,25 @@
+flowchart TB
+  subgraph home["Home network (Wi-Fi LAN)"]
+    direction TB
+    hh(["Household members"])
+    phone["Android phones<br/>Inventory app"]
+    browser["Web browser<br/>dashboard, download page"]
+    server[("Home server 10.44.61.8<br/>Docker: app + db")]
+    hh --> phone
+    hh --> browser
+    phone -- "HTTP: pair, sync, photos,<br/>APK, read receipt" --> server
+    browser -- "HTTP: pages, /web API" --> server
+  end
+  subgraph internet["Internet"]
+    direction LR
+    off["Open Food Facts<br/>barcode lookup"]
+    openai["OpenAI API<br/>receipt reading"]
+    gitlab["GitLab<br/>repo + CI/CD"]
+    github["GitHub<br/>PRs, issues"]
+  end
+  dev["Dev PC<br/>Docker Desktop, Android SDK"]
+  phone -. "HTTPS, from the phone" .-> off
+  server -. "HTTPS, only to read receipts" .-> openai
+  dev -- "git push" --> github
+  dev -- "git push master" --> gitlab
+  gitlab -- "pipeline jobs on<br/>the server's runner" --> server

@@ -1,0 +1,13 @@
+flowchart TB
+  subgraph repo["pnpm workspace (nodeLinker: hoisted)"]
+    shared["packages/shared<br/>Zod schemas: Actions, sync, pairing, receipts<br/>rules: Low stock, Near expiry, oldest first<br/>view: replay, lists, history, mismatches, labels"]
+    server["apps/server<br/>Fastify API, Drizzle + PostgreSQL<br/>sync apply/undo, pairing, photos,<br/>receipts, web API, ops scripts"]
+    web["apps/web<br/>React + Vite<br/>dashboard, download page, label PDF"]
+    mobile["apps/mobile<br/>Expo / React Native<br/>Expo Router screens, sync engine,<br/>expo-sqlite, camera, notifications"]
+  end
+  scripts["scripts/<br/>deploy, ci-deploy, restore, rollback,<br/>setup wizard, pull-backups"]
+  server --> shared
+  web --> shared
+  mobile --> shared
+  server -- "serves the built web app" --> web
+  scripts -.-> server

@@ -1,0 +1,74 @@
+erDiagram
+  categories {
+    uuid id PK
+    text name
+    timestamptz deleted_at
+  }
+  locations {
+    uuid id PK
+    text name
+    timestamptz deleted_at
+  }
+  supplies {
+    uuid id PK
+    text name
+    text unit
+    uuid category_id FK
+    uuid usual_location_id FK
+    int minimum
+    int restock_to
+    bool expires
+    int near_expiry_days
+    timestamptz deleted_at
+  }
+  barcodes {
+    text code PK
+    uuid supply_id FK
+    text brand
+    text product_name
+    text pack_size
+    int units_per_scan
+    enum source
+  }
+  batches {
+    uuid id PK
+    uuid supply_id FK
+    int quantity
+    date expiry
+    uuid location_id FK
+  }
+  assets {
+    uuid id PK
+    text name
+    uuid category_id FK
+    uuid location_id FK
+    date purchase_date
+    int price_sen
+    text shop
+    jsonb photo_ids
+    date disposed_at
+    timestamptz deleted_at
+  }
+  maintenance_entries {
+    uuid id PK
+    uuid asset_id FK
+    date date
+    text note
+    int cost_sen
+  }
+  labels {
+    text code PK
+    uuid asset_id FK
+    uuid location_id FK
+    timestamptz retired_at
+  }
+  categories ||--o{ supplies : groups
+  categories ||--o{ assets : groups
+  locations ||--o{ supplies : "usual place"
+  locations ||--o{ batches : holds
+  locations ||--o{ assets : holds
+  supplies ||--o{ barcodes : "identified by"
+  supplies ||--o{ batches : "stocked as"
+  assets ||--o{ maintenance_entries : logs
+  assets |o--o{ labels : "tagged by"
+  locations |o--o{ labels : "tagged by"

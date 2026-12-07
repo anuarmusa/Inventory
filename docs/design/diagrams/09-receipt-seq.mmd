@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  actor U as Person
+  participant A as App: Read a receipt
+  participant S as Server /receipts/read
+  participant D as PostgreSQL
+  participant O as OpenAI API
+  U->>A: 1 to 5 photos, camera or gallery
+  A->>A: resize to 1600 px JPEG, kept in memory only
+  A->>S: POST {photos base64} + Device key, timeout 100 s
+  S->>D: Supplies not deleted: id, name, unit
+  S->>O: instructions + Supply list as S1, S2…<br/>+ photos, strict JSON schema, OPENAI_MODEL
+  O-->>S: {readable, lines: text, price, kind, supply,<br/>newSupply, quantity, weighed}
+  S->>S: clean up: refs to ids, whole quantities ≥ 1,<br/>weighed = 1, units are words, one line per Supply
+  S-->>A: {lines}, or reading_off, unreadable, no_goods, reader_failed
+  A->>A: fill the Basket: matched lines ready,<br/>new Supplies to confirm, the rest skipped
+  U->>A: questions, review, Put away
+  A->>S: usual sync push: supply.created, location.created, batch.added
+  Note over S,O: Photos are never written to disk, prices are never stored

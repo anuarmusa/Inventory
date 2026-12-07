@@ -1,0 +1,25 @@
+flowchart TB
+  start(["App start"]) --> paired{"paired and<br/>first sync done?"}
+  paired -- no --> c["connect/: Connect at home"]
+  c --> cs["scan QR"] --> cn["name the phone,<br/>pair, first sync"]
+  c --> ct["type address + code"] --> cn
+  link["inventory://pair link"] --> cn
+  cn --> home
+  paired -- yes --> home["Home tab"]
+  home --> scan["Scan (camera)"]
+  home --> lists["Low stock, Near expiry,<br/>Shopping list"]
+  home --> checking["Needs checking"]
+  checking --> redo["Redo / Count it / Merge"]
+  scan --> choose{"product scanned"}
+  choose -- "I bought some" --> basket["Basket: keep scanning"]
+  choose -- "I used some" --> use["Use screen"]
+  choose -- "Just show me" --> supply["Supply page"]
+  scan -- "Read a receipt instead" --> receipt["Receipt photos"]
+  receipt --> q["Questions"]
+  basket --> q --> review["Put away review"]
+  scan -- "Label" --> assetloc["Asset / Location page"]
+  supplyTab["Supplies tab"] --> supply --> count["Count it (Stocktake)"]
+  assetsTab["Assets tab"] --> asset["Asset page / edit"]
+  activity["Activity tab"] --> fix["Undo / Fix (Correction)"]
+  settings["Settings tab"] --> sw["Connect to another server"]
+  settings --> unsent["Unsent changes"]

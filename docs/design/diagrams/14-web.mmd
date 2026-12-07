@@ -1,0 +1,19 @@
+flowchart TB
+  app["App.tsx: route by location.pathname"]
+  app -- "/app" --> dl["DownloadPage<br/>1 Download APK, 2 Install, 3 Connect<br/>Phones connected table"]
+  app -- "/ (default)" --> ov["Overview<br/>Needs checking, 4 summary cards,<br/>Shopping list, Near expiry,<br/>Low stock, Assets, Recent activity"]
+  app -- "/supplies /assets /places" --> man["Manage pages<br/>edit Supplies, Assets,<br/>Locations & Categories"]
+  app -- "/labels" --> lab["LabelsPage<br/>sheet map, PDF via jsPDF"]
+  subgraph layout["Layout: sidebar + Footer (server version, last backup)"]
+    ov
+    man
+    lab
+  end
+  hh["household.ts"]
+  dla["download/api.ts"]
+  ov --> hh
+  man --> hh
+  lab --> hh
+  dl --> dla
+  hh -- "GET /web/state every 30 s<br/>POST /web/actions<br/>GET /web/server" --> srv[("Server")]
+  dla -- "GET /apk/latest, POST /pairing/offers,<br/>GET /devices, POST /devices/:id/remove" --> srv

@@ -1,0 +1,19 @@
+flowchart TD
+  a(["Action arrives in a push"]) --> seen{"id already in<br/>actions table?"}
+  seen -- yes --> keep["return its first outcome<br/>(retries are safe)"]
+  seen -- no --> ins["insert into actions<br/>(gets seq, outcome = skipped)"]
+  ins --> type{"type"}
+  type -- "supply.used" --> used["take from the oldest Batch first<br/>(earliest expiry, undated last)<br/>record which Batches it took from"]
+  used --> enough{"enough on hand?"}
+  enough -- no --> sf["apply down to zero<br/>+ shortfall Mismatch"]
+  enough -- yes --> ok
+  type -- "on something deleted,<br/>disposed or retired" --> sk["skip<br/>+ skipped_action Mismatch"]
+  type -- "barcode/label already<br/>on another thing" --> da["keep the first link<br/>+ double_assignment Mismatch"]
+  type -- "supply.counted" --> st["set the total: lower comes off oldest Batches,<br/>higher becomes a new Batch"]
+  type -- "action.undone /<br/>action.corrected" --> un["reverse the target exactly,<br/>mark it reversed; close its Mismatches"]
+  type -- "detail edits" --> lww["last writer wins, by arrival"]
+  sf --> ok
+  st --> ok
+  un --> ok
+  lww --> ok
+  ok["stamp changed_seq = seq on every touched row<br/>outcome = applied, result stored"]

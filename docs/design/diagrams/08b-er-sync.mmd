@@ -1,0 +1,47 @@
+erDiagram
+  household_settings {
+    int id PK "always 1"
+    int near_expiry_days "default 7"
+    uuid epoch "new on restore"
+  }
+  devices {
+    uuid id PK
+    text name
+    text model
+    text key_hash UK "sha256"
+    text app_version
+    int clock_offset_ms
+    timestamptz last_synced_at
+    timestamptz removed_at
+  }
+  pairing_codes {
+    text code PK "6 digits"
+    timestamptz expires_at
+    timestamptz used_at
+    uuid used_by_device_id FK
+  }
+  actions {
+    bigserial seq PK
+    uuid id UK "from the Device"
+    uuid device_id FK
+    text type
+    int shape_version
+    jsonb payload
+    timestamptz device_time
+    enum outcome
+    jsonb result
+    uuid reversed_by_action_id
+  }
+  mismatches {
+    uuid id PK
+    enum kind
+    uuid action_id FK
+    jsonb details
+    timestamptz resolved_at
+    uuid resolved_by_action_id FK
+    enum resolution
+  }
+  devices ||--o{ actions : records
+  devices |o--o{ pairing_codes : redeemed
+  actions ||--o{ mismatches : raises
+  actions |o--o{ mismatches : resolves

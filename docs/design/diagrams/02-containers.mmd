@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph phone["Android phone"]
+    ui["React Native screens<br/>(Expo Router)"]
+    eng["Sync engine<br/>+ unsent Action queue"]
+    sqlite[("expo-sqlite<br/>server state + unsent Actions")]
+    secure[("SecureStore<br/>Device key")]
+    ui --> eng --> sqlite
+    eng --> secure
+  end
+  subgraph srv["Home server: Docker Compose project 'inventory'"]
+    subgraph app["app container: inventory-app (Node 24, Fastify)"]
+      api["JSON API<br/>/sync /pairing /photos /receipts /web"]
+      static["Static web app<br/>(React build)"]
+      apk["APK hosting<br/>/apk/latest, /apk/download"]
+      jobs["start.sh: backup, migrate<br/>nightly backup 03:00"]
+    end
+    db[("db container<br/>PostgreSQL 17")]
+    data[["/srv/inventory mounted at /data<br/>photos/ apk/ backups/ (+ db/ for Postgres)"]]
+    usb[["USB drive<br/>/mnt/inventory-usb mounted at /usb"]]
+    api --> db
+    app --- data
+    jobs --> usb
+  end
+  browser["Browser"] --> static
+  browser --> api
+  eng -- "HTTP + Bearer Device key" --> api
+  api -. "HTTPS" .-> openai["OpenAI API"]

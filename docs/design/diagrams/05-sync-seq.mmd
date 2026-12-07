@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  participant P as Phone sync engine
+  participant L as Local SQLite
+  participant S as Server /sync
+  participant D as PostgreSQL
+  Note right of P: Triggers: app opens or returns to foreground,<br/>after each Action, Sync now
+  P->>L: read unsent Actions, oldest first
+  P->>S: POST /sync/push {deviceNow, appVersion, actions ≤ 200}
+  S->>S: Device key, app version ≥ minimum,<br/>every Action valid, else refuse all
+  S->>D: BEGIN, advisory lock: one push at a time
+  loop each Action in arrival order
+    S->>D: skip if its id was seen, else apply<br/>(may record a Mismatch)
+  end
+  S->>D: COMMIT, sequence number moves on
+  S-->>P: {seq, app versions, results: applied or skipped, mismatch}
+  P->>S: GET /sync/pull?since=lastSeq
+  S->>D: rows with changedSeq > since
+  S-->>P: {seq, changes, epoch, app, receiptReading}
+  alt epoch changed: server restored from a backup
+    P->>S: GET /sync/pull?since=0, full resync
+  end
+  P->>L: one transaction: drop accepted Actions,<br/>store pulled rows, lastSeq = seq
+  Note over P,L: The screen shows server state + unsent Actions replayed on top
