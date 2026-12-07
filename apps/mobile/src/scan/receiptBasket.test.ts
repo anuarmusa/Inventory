@@ -10,7 +10,10 @@ import {
   noDatesForAny,
   problems,
   putAway,
+  putAwayReady,
+  readyLines,
   setLocation,
+  setLocationForUnplaced,
 } from './basket';
 
 const PANTRY = '22222222-2222-4222-8222-222222222222';
@@ -120,4 +123,42 @@ describe('a Basket filled from a Receipt', () => {
     expect(actions.map((a) => a.type)).toEqual(['supply.created', 'batch.added', 'batch.added', 'batch.added']);
     expect(actions.filter((a) => a.type === 'batch.added').map((a) => (a.payload as { quantity: number }).quantity)).toEqual([1, 10, 3]);
   });
+
+  it('places every line without a Location in one go, leaving placed lines alone', () => {
+    let b = fillFromReceipt(read, inv);
+    b = answerReceiptLine(b, inv, 'receipt:2', { newSupply: { supplyId: newId(), name: 'White bread', unit: 'loaves', expires: true } });
+    b = answerReceiptLine(b, inv, 'receipt:3', { newSupply: { supplyId: newId(), name: 'Bananas', unit: 'pieces', expires: true } });
+    b = noDatesForAny(b);
+    const STORE = '23232323-2323-4323-8323-232323232323';
+    expect(problems(b, inv).map((p) => p.code)).toEqual(['receipt:2', 'receipt:3']);
+    b = setLocationForUnplaced(b, inv, STORE);
+    expect(problems(b, inv)).toEqual([]);
+    // Rice and toilet paper keep their usual Location.
+    expect(b.lines.map((l) => l.locationId)).toEqual([null, null, STORE, STORE]);
+  });
+
+  it('puts away the ready lines and keeps the ones still without a Location', () => {
+    let b = fillFromReceipt(read, inv);
+    const bread = newId();
+    const bananas = newId();
+    b = answerReceiptLine(b, inv, 'receipt:2', { newSupply: { supplyId: bread, name: 'White bread', unit: 'loaves', expires: true } });
+    b = answerReceiptLine(b, inv, 'receipt:3', { newSupply: { supplyId: bananas, name: 'Bananas', unit: 'pieces', expires: true } });
+    b = noDatesForAny(b);
+    b = setLocation(b, 'receipt:2', PANTRY);
+    expect(readyLines(b, inv).map((l) => l.code)).toEqual(['receipt:0', 'receipt:1', 'receipt:2']);
+
+    const { actions, rest, count } = putAwayReady(b, inv, newId);
+    expect(count).toBe(3);
+    expect(actions.map((a) => a.type)).toEqual(['supply.created', 'batch.added', 'batch.added', 'batch.added']);
+    expect(rest.lines.map((l) => l.code)).toEqual(['receipt:3']);
+    // Bread was created with its line; Bananas waits with its own.
+    expect(Object.keys(rest.newSupplies)).toEqual([bananas]);
+    expect(rest.receipt?.skipped).toHaveLength(1);
+  });
+
+  it('puts nothing away while no line is ready', () => {
+    const b = fillFromReceipt(read.slice(2, 3), inv);
+    expect(putAwayReady(b, inv, newId)).toEqual({ actions: [], rest: b, count: 0 });
+  });
 });
+

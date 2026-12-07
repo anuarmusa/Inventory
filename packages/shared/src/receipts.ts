@@ -1,13 +1,13 @@
 import { z } from 'zod';
 
 /**
- * Reading a Receipt into a Basket (spec §14). The phone sends 1–3 photos of one Receipt; the home
+ * Reading a Receipt into a Basket (spec §14). The phone sends 1–5 photos of one Receipt; the home
  * server has them read and returns its lines. Nothing about the Receipt is kept: the photos travel
  * in the request and are never stored.
  */
 
-/** A Receipt rarely needs more than 3 photos, even a long one. */
-export const MAX_RECEIPT_PHOTOS = 3;
+/** A long supermarket Receipt can need several photos, top to bottom. */
+export const MAX_RECEIPT_PHOTOS = 5;
 
 export const ReceiptPhoto = z.object({
   mediaType: z.enum(['image/jpeg', 'image/png']),

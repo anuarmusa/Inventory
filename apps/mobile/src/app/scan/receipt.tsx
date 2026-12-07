@@ -28,7 +28,7 @@ function problemText(e: unknown): string {
 }
 
 /**
- * Read a receipt (spec §14): up to 3 photos of one Receipt, from the camera or the gallery, read by
+ * Read a receipt (spec §14): up to 5 photos of one Receipt, from the camera or the gallery, read by
  * the home server into the Basket. Then the usual questions, review and Put away.
  */
 export default function ReadReceipt() {
@@ -90,7 +90,7 @@ export default function ReadReceipt() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={[ui.screen, { paddingTop: 48 }]}>
+      <ScrollView contentContainerStyle={[ui.scroll, { paddingTop: 48 }]}>
         <Text style={ui.title}>Read a receipt</Text>
         <Text style={ui.body}>
           Photograph the whole receipt, flat and in good light. A long one can take up to {MAX_RECEIPT_PHOTOS} photos, top to bottom.

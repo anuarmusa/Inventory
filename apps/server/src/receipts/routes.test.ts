@@ -85,9 +85,11 @@ describe.skipIf(!canRun)('reading a Receipt', () => {
     expect(res.json().error).toBe('reading_off');
   });
 
-  it('takes 1 to 3 photos, as JPEG or PNG', async () => {
+  it('takes 1 to 5 photos, as JPEG or PNG', async () => {
     expect((await read({ photos: [] })).statusCode).toBe(400);
-    expect((await read({ photos: [photo, photo, photo, photo] })).statusCode).toBe(400);
+    expect((await read({ photos: Array(6).fill(photo) })).statusCode).toBe(400);
+    fake.answer(() => ({ readable: true, lines: [goods()] }));
+    expect((await read({ photos: Array(5).fill(photo) })).statusCode).toBe(200);
     expect((await read({ photos: [{ mediaType: 'image/gif', data: photo.data }] })).statusCode).toBe(400);
   });
 

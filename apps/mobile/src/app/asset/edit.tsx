@@ -39,7 +39,7 @@ export default function EditAsset() {
     ]);
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[ui.screen, { paddingTop: 16 }]} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[ui.scroll, { paddingTop: 16 }]} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ headerShown: true, title: existing ? `Edit ${existing.name}` : 'New Asset' }} />
       {label && <Text style={ui.mute}>Label {label} will be attached to it.</Text>}
       <TextField label="Name" value={form.name} onChange={(v) => set('name', v)} placeholder='e.g. Samsung 55" TV' />

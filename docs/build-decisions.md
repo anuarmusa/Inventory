@@ -214,3 +214,16 @@ After moving the server to a new address, a paired phone had no way to switch: S
 - **"No dates for any of these"** shows on the expiry question whenever more than one line still waits for a date, in scanned baskets too.
 - **A Receipt's Basket takes no scans**: back on the camera it says so, with "Back to the receipt". The review has "Cancel" instead of "Scan more".
 - **Skipped lines** (not goods, or marked "It's an Asset") are listed under "N lines skipped" on the review, each with "Bring back", which asks for its Supply like any unconfirmed line. Assets get a note to add them by hand.
+
+## Reading receipts: after the first phone trial
+
+A first try with a real supermarket receipt (20 goods lines) found:
+
+- **3 photos weren't enough** for a long receipt: now up to **5** (`MAX_RECEIPT_PHOTOS`); the server's body limit follows it.
+- **Long screens didn't scroll on Android.** Twelve screens gave their ScrollView's content the full-screen style (`flex: 1`), which pins it to the screen's height so Android clips the rest. They now use `ui.scroll` (`flexGrow: 1`); a test fails if any screen goes back to the old pattern.
+- **The review was hard to use with many lines**, and Put away stayed disabled while any line lacked a Location (a new Supply has no usual one), so lines that were already set looked stuck. The review now:
+  - says how many lines are ready and how many need a Location;
+  - lists the lines that need one first, with **one picker to place them all**;
+  - shows each line as a compact card (name, how many, receipt text, Location and expiry), opened with a tap to change its Location or Supply, remove it, or mark it as an Asset;
+  - **puts away the ready lines** and keeps the rest in the Basket, with a toast saying how many are still waiting. New Supplies and Locations are created with the first lines that use them.
+- **Screen tests** with React Native Testing Library now cover the review (scrolling, placing all at once, partial Put away, removing a line, skipped lines) and the receipt screen (5 photos, the OpenAI note, away from home, unreadable).

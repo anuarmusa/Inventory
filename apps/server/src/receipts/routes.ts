@@ -8,7 +8,7 @@ import { MAX_PHOTO_BYTES } from '../photo-routes.ts';
 import { ReaderFailed, type ReceiptReader } from './reader.ts';
 
 /**
- * `POST /receipts/read` (spec §14): a phone sends 1–3 photos of one Receipt and gets its lines back.
+ * `POST /receipts/read` (spec §14): a phone sends 1–5 photos of one Receipt and gets its lines back.
  * The photos travel in the request and are never written to disk, so nothing about the Receipt is
  * kept. Without a reader (no key or model set up) every request answers `reading_off`.
  */
@@ -37,7 +37,7 @@ function refuse(reply: FastifyReply, error: ReceiptErrorCode, message = MESSAGES
   return reply.code(STATUS[error]).send(body);
 }
 
-/** Room for 3 photos of up to MAX_PHOTO_BYTES each, base64-encoded in JSON. */
+/** Room for MAX_RECEIPT_PHOTOS photos of up to MAX_PHOTO_BYTES each, base64-encoded in JSON. */
 export const MAX_READ_BODY_BYTES = Math.ceil((MAX_RECEIPT_PHOTOS * MAX_PHOTO_BYTES * 4) / 3) + 64 * 1024;
 
 export function registerReceiptRoutes(app: FastifyInstance, { db, reader }: { db: Db; reader?: ReceiptReader }): void {

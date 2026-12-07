@@ -62,6 +62,11 @@ export const lift = Platform.select({
 
 export const ui = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg, padding: 16, gap: 14 },
+  /**
+   * A ScrollView's content. Not `screen`: `flex: 1` there pins the content to the screen's height,
+   * and Android then clips what doesn't fit instead of scrolling it.
+   */
+  scroll: { flexGrow: 1, backgroundColor: colors.bg, padding: 16, paddingBottom: 32, gap: 14 },
   /** A main tab's content: see-through, so the tabs' blue wash shows behind the glass cards. */
   tabScreen: { flexGrow: 1, backgroundColor: 'transparent', padding: 16, paddingBottom: 32, gap: 14 },
   centered: { flex: 1, backgroundColor: colors.bg, padding: 24, alignItems: 'center', justifyContent: 'center', gap: 12 },

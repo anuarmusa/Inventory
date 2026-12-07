@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { ReceiptLine, ReceiptPhoto } from '@inventory/shared';
 
 /**
- * Reading a Receipt (spec §14). A ReceiptReader turns 1–3 photos into receipt lines. The real one
+ * Reading a Receipt (spec §14). A ReceiptReader turns 1–5 photos into receipt lines. The real one
  * asks OpenAI (openai-reader.ts); tests use a fake. Swapping model or provider touches only a reader.
  */
 

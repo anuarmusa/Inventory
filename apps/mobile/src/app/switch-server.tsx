@@ -57,7 +57,7 @@ export default function SwitchServer() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[ui.screen, { paddingBottom: 32 }]}>
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[ui.scroll, { paddingBottom: 32 }]}>
       <Stack.Screen options={{ headerShown: true, title: 'Another server' }} />
 
       <Card style={{ gap: 14 }}>

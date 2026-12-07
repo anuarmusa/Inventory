@@ -1,52 +1,62 @@
-import { type Action, ActionBody } from '@inventory/shared';
+import { type Action, ActionBody, formatDate, type Inventory } from '@inventory/shared';
 import { randomUUID } from 'expo-crypto';
 import { Redirect, router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   addLocation,
   answerReceiptLine,
+  type Basket,
   bringBack,
+  type Line,
   lineLocation,
-  markAsAsset,
   lineQuantity,
+  markAsAsset,
   problems,
-  putAway,
+  putAwayReady,
   removeLine,
   setLocation,
+  setLocationForUnplaced,
   setScans,
   supplyOf,
   type SupplyChoice,
 } from '../../scan/basket';
 import { useBasket } from '../../scan/BasketProvider';
-import { formatDate } from '@inventory/shared';
 import { LocationPicker, Stepper, SupplyPicker } from '../../scan/pickers';
 import { useSession } from '../../session/SessionProvider';
-import { colors, ui } from '../../ui/styles';
+import { colors, shadow, ui } from '../../ui/styles';
 import { useToast } from '../../ui/Toast';
 
 /** How long the Undo toast shows; the sync waits for it, so Undo leaves nothing in history. */
 const UNDO_MS = 6_000;
 
-/** The basket before "Put away": change how many, the Location (the usual one by default), or remove a line. */
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * The Basket before Put away. Lines that still need a Location come first, with one picker to place
+ * them all; ready lines are one compact row each, opened with a tap to change them. Put away records
+ * the ready lines and keeps any still without a Location, so a long Receipt can go away in parts.
+ */
 export default function Review() {
   const { inventory, record, dropUnsent } = useSession();
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { basket, update, clear } = useBasket();
   const [open, setOpen] = useState<string | null>(null);
-  const [changing, setChanging] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showSkipped, setShowSkipped] = useState(false);
 
   if (!basket.lines.length && !basket.receipt) return <Redirect href="/scan" />;
+  const unplaced = new Set(problems(basket, inventory).map((p) => p.code));
+  const ready = basket.lines.length - unplaced.size;
+  // Lines that need something first, then the rest in their order.
+  const lines = [...basket.lines.filter((l) => unplaced.has(l.code)), ...basket.lines.filter((l) => !unplaced.has(l.code))];
   const skipped = basket.receipt?.skipped ?? [];
   const assets = skipped.filter((k) => k.why === 'asset');
-  const missing = problems(basket, inventory);
 
   const leave = () =>
-    Alert.alert('Leave the basket?', 'Nothing in it has been put away.', [
+    Alert.alert('Leave the basket?', 'Nothing left in it is put away.', [
       { text: 'Keep it', style: 'cancel' },
       {
         text: 'Leave',
@@ -61,15 +71,19 @@ export default function Review() {
   const save = async () => {
     setSaving(true);
     try {
-      // Check every Action first, so a basket is never half put away.
-      const actions = putAway(basket, inventory, randomUUID).map((a) => ActionBody.parse(a));
+      // Check every Action first, so the ready lines are never half put away.
+      const { actions, rest, count } = putAwayReady(basket, inventory, randomUUID);
+      const checked = actions.map((a) => ActionBody.parse(a));
       const recorded: Action[] = [];
-      for (const action of actions) recorded.push(await record(action, { syncDelayMs: UNDO_MS }));
-      const n = basket.lines.length;
-      clear();
-      router.dismissTo('/');
+      for (const action of checked) recorded.push(await record(action, { syncDelayMs: UNDO_MS }));
+      setOpen(null);
+      if (rest.lines.length) update(() => rest);
+      else {
+        clear();
+        router.dismissTo('/');
+      }
       toast({
-        text: n === 1 ? '1 line put away.' : `${n} lines put away.`,
+        text: `${plural(count, 'line')} put away.${rest.lines.length ? ` ${plural(rest.lines.length, 'line')} still need a Location.` : ''}`,
         actionLabel: 'Undo',
         ms: UNDO_MS,
         onAction: () => {
@@ -87,102 +101,54 @@ export default function Review() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#fff' }}>
-      <ScrollView contentContainerStyle={[ui.screen, { paddingTop: 48 }]} keyboardShouldPersistTaps="handled">
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView testID="put-away-list" contentContainerStyle={[ui.scroll, { paddingTop: 48, gap: 10 }]} keyboardShouldPersistTaps="handled">
         <Text style={ui.title}>Put away</Text>
-        {basket.lines.map((line) => {
-          const supply = supplyOf(basket, inventory, line.supplyId);
-          const where = lineLocation(basket, inventory, line);
-          const whereName = where ? (inventory.locations[where]?.name ?? basket.newLocations[where]) : null;
-          const needsWhere = missing.some((p) => p.code === line.code && p.problem === 'location');
-          const total = lineQuantity(line);
-          return (
-            <View key={line.code} style={styles.line}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={[ui.body, { fontWeight: '700', flex: 1 }]}>{supply?.name}</Text>
-                <Stepper
-                  value={line.scans}
-                  unit={line.unitsPerScan > 1 ? `× ${line.unitsPerScan}` : supply?.unit}
-                  onChange={(n) => update((b) => setScans(b, line.code, n))}
-                />
-              </View>
-              {line.receipt && (
-                <Text style={ui.mute}>
-                  {line.receipt.text}
-                  {line.receipt.price ? ` · RM ${line.receipt.price}` : ''}
-                </Text>
-              )}
-              {line.receipt?.weighed && <Text style={{ color: colors.warn, fontWeight: '600' }}>Sold by weight: check how many</Text>}
-              <Text style={ui.mute}>
-                {line.unitsPerScan > 1 ? `${total} ${supply?.unit} · ` : ''}
-                {supply?.expires
-                  ? line.split
-                    ? `${total - line.split.quantity} exp ${formatDate(line.expiry)} · ${line.split.quantity} exp ${formatDate(line.split.expiry)}`
-                    : line.expiry
-                      ? `Expires ${formatDate(line.expiry)}`
-                      : 'No date on the pack'
-                  : 'Doesn’t expire'}
-              </Text>
-              <Pressable onPress={() => setOpen(open === line.code ? null : line.code)}>
-                <Text style={{ color: needsWhere ? colors.bad : colors.accent }}>
-                  {needsWhere ? 'Where does it go? Choose a Location' : `→ ${whereName}${line.locationId ? '' : ' (usual)'} · change`}
-                </Text>
-              </Pressable>
-              {open === line.code && (
-                <LocationPicker
-                  inventory={inventory}
-                  basket={basket}
-                  value={where}
-                  usualId={supply?.usualLocationId ?? null}
-                  onPick={(id) => {
-                    update((b) => setLocation(b, line.code, id));
-                    setOpen(null);
-                  }}
-                  onNew={(id, name) => {
-                    update((b) => setLocation(addLocation(b, id, name), line.code, id));
-                    setOpen(null);
-                  }}
-                />
-              )}
-              {line.receipt && (
-                <Pressable onPress={() => setChanging(changing === line.code ? null : line.code)}>
-                  <Text style={{ color: colors.accent }}>Not {supply?.name}? Change the Supply</Text>
-                </Pressable>
-              )}
-              {changing === line.code && (
-                <ChangeSupply
-                  onPick={(choice) => {
-                    update((b) => answerReceiptLine(b, inventory, line.code, choice));
-                    setChanging(null);
-                    // A Supply that expires asks its expiry question first.
-                    router.replace('/scan/questions');
-                  }}
-                />
-              )}
-              <View style={{ flexDirection: 'row', gap: 16 }}>
-                <Pressable onPress={() => update((b) => removeLine(b, line.code))}>
-                  <Text style={{ color: colors.bad }}>Remove</Text>
-                </Pressable>
-                {line.receipt && (
-                  <Pressable onPress={() => update((b) => markAsAsset(b, line.code))}>
-                    <Text style={{ color: colors.accent }}>It’s an Asset</Text>
-                  </Pressable>
-                )}
-              </View>
-            </View>
-          );
-        })}
+        <Text style={ui.mute}>
+          {plural(ready, 'line')} ready
+          {unplaced.size ? ` · ${plural(unplaced.size, 'line')} need${unplaced.size === 1 ? 's' : ''} a Location` : ''}
+          {basket.lines.length > 1 ? ' · tap a line to change it' : ''}
+        </Text>
+
+        {unplaced.size > 0 && (
+          <View style={[styles.card, styles.attention]}>
+            <Text style={[ui.body, { fontWeight: '700' }]}>Where do {unplaced.size === 1 ? 'this' : `these ${unplaced.size}`} go?</Text>
+            <Text style={ui.mute}>Put {unplaced.size === 1 ? 'it' : 'them all'} in one place now, or choose per line below.</Text>
+            <LocationPicker
+              inventory={inventory}
+              basket={basket}
+              value={null}
+              usualId={null}
+              onPick={(id) => update((b) => setLocationForUnplaced(b, inventory, id))}
+              onNew={(id, name) => update((b) => setLocationForUnplaced(addLocation(b, id, name), inventory, id))}
+            />
+          </View>
+        )}
+
+        {lines.map((line) => (
+          <LineCard
+            key={line.code}
+            line={line}
+            basket={basket}
+            inventory={inventory}
+            needsLocation={unplaced.has(line.code)}
+            open={open === line.code}
+            onToggle={() => setOpen(open === line.code ? null : line.code)}
+            update={update}
+          />
+        ))}
+
         {basket.receipt && (
-          <View style={{ gap: 8 }}>
+          <View style={{ gap: 8, marginTop: 4 }}>
             {assets.length > 0 && (
               <View style={ui.note}>
                 <Text style={ui.noteText}>Add Assets by hand on the Assets tab: {assets.map((k) => k.text).join(', ')}.</Text>
               </View>
             )}
             {skipped.length > 0 && (
-              <Pressable onPress={() => setShowSkipped(!showSkipped)}>
-                <Text style={{ color: colors.accent }}>
-                  {showSkipped ? '▾' : '▸'} {skipped.length} line{skipped.length > 1 ? 's' : ''} skipped
+              <Pressable onPress={() => setShowSkipped(!showSkipped)} style={{ paddingVertical: 4 }}>
+                <Text style={{ color: colors.accent, fontWeight: '600' }}>
+                  {showSkipped ? '▾' : '▸'} {plural(skipped.length, 'line')} skipped (bags, discounts, totals…)
                 </Text>
               </Pressable>
             )}
@@ -194,6 +160,7 @@ export default function Review() {
                     {k.price ? ` · RM ${k.price}` : ''}
                   </Text>
                   <Pressable
+                    hitSlop={8}
                     onPress={() => {
                       update((b) => bringBack(b, i));
                       router.replace('/scan/questions');
@@ -206,14 +173,20 @@ export default function Review() {
           </View>
         )}
       </ScrollView>
-      <View style={{ padding: 16, paddingBottom: 16 + insets.bottom, gap: 8, borderTopWidth: 1, borderTopColor: colors.line }}>
-        {missing.length > 0 && <Text style={{ color: colors.bad }}>Choose a Location for every line first.</Text>}
+
+      <View style={[styles.footer, { paddingBottom: 16 + insets.bottom }]}>
+        {unplaced.size > 0 && ready > 0 && (
+          <Text style={ui.mute}>{unplaced.size === 1 ? 'The line' : `The ${unplaced.size} lines`} without a Location stay here until you choose one.</Text>
+        )}
         <Pressable
-          style={[ui.primary, (missing.length > 0 || saving || !basket.lines.length) && { opacity: 0.4 }]}
-          disabled={missing.length > 0 || saving || !basket.lines.length}
+          style={[ui.primary, (saving || ready === 0) && { opacity: 0.4 }]}
+          disabled={saving || ready === 0}
           onPress={() => void save()}
+          accessibilityLabel="Put away"
         >
-          <Text style={ui.primaryText}>{saving ? 'Putting away…' : `Put away ${basket.lines.length} line${basket.lines.length > 1 ? 's' : ''}`}</Text>
+          <Text style={ui.primaryText}>
+            {saving ? 'Putting away…' : ready === 0 ? 'Choose a Location first' : `Put away ${plural(ready, 'line')}`}
+          </Text>
         </Pressable>
         {basket.receipt ? (
           <Pressable onPress={leave} style={{ alignItems: 'center', padding: 6 }}>
@@ -225,6 +198,108 @@ export default function Review() {
           </Pressable>
         )}
       </View>
+    </View>
+  );
+}
+
+/** One line: a compact summary; tapped open, its Location, Supply and removal. */
+function LineCard({
+  line,
+  basket,
+  inventory,
+  needsLocation,
+  open,
+  onToggle,
+  update,
+}: {
+  line: Line;
+  basket: Basket;
+  inventory: Inventory;
+  needsLocation: boolean;
+  open: boolean;
+  onToggle(): void;
+  update(change: (b: Basket) => Basket): void;
+}) {
+  const [changing, setChanging] = useState(false);
+  const supply = supplyOf(basket, inventory, line.supplyId);
+  const where = lineLocation(basket, inventory, line);
+  const whereName = where ? (inventory.locations[where]?.name ?? basket.newLocations[where]) : null;
+  const total = lineQuantity(line);
+  const expiry = supply?.expires
+    ? line.split
+      ? `${total - line.split.quantity} exp ${formatDate(line.expiry)}, ${line.split.quantity} exp ${formatDate(line.split.expiry)}`
+      : line.expiry
+        ? `exp ${formatDate(line.expiry)}`
+        : 'no date'
+    : 'doesn’t expire';
+
+  return (
+    <View style={[styles.card, needsLocation && styles.attention]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Pressable onPress={onToggle} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`${supply?.name}, change`}>
+          <Text style={[ui.body, { fontWeight: '700' }]} numberOfLines={1}>
+            {supply?.name}
+          </Text>
+          {line.receipt && (
+            <Text style={[ui.mute, { fontSize: 12 }]} numberOfLines={1}>
+              {line.receipt.text}
+              {line.receipt.price ? ` · RM ${line.receipt.price}` : ''}
+            </Text>
+          )}
+        </Pressable>
+        <Stepper
+          value={line.scans}
+          unit={line.unitsPerScan > 1 ? `× ${line.unitsPerScan}` : supply?.unit}
+          onChange={(n) => update((b) => setScans(b, line.code, n))}
+        />
+      </View>
+      <Pressable onPress={onToggle}>
+        <Text style={{ color: needsLocation ? colors.bad : colors.mute, fontSize: 13 }}>
+          {needsLocation ? 'Choose a Location' : `${whereName}${line.locationId ? '' : ' (usual)'}`} · {expiry}
+          {line.unitsPerScan > 1 ? ` · ${total} ${supply?.unit}` : ''}
+          {line.receipt?.weighed ? '' : open ? '  ▴' : '  ▾'}
+        </Text>
+        {line.receipt?.weighed && <Text style={{ color: colors.warn, fontWeight: '600', fontSize: 13 }}>Sold by weight: check how many {open ? '▴' : '▾'}</Text>}
+      </Pressable>
+
+      {open && (
+        <View style={{ gap: 10, marginTop: 6 }}>
+          <Text style={ui.label}>Goes in</Text>
+          <LocationPicker
+            inventory={inventory}
+            basket={basket}
+            value={where}
+            usualId={supply?.usualLocationId ?? null}
+            onPick={(id) => update((b) => setLocation(b, line.code, id))}
+            onNew={(id, name) => update((b) => setLocation(addLocation(b, id, name), line.code, id))}
+          />
+          {line.receipt &&
+            (changing ? (
+              <ChangeSupply
+                onPick={(choice) => {
+                  update((b) => answerReceiptLine(b, inventory, line.code, choice));
+                  setChanging(false);
+                  // A Supply that expires asks its expiry question first.
+                  router.replace('/scan/questions');
+                }}
+              />
+            ) : (
+              <Pressable onPress={() => setChanging(true)}>
+                <Text style={{ color: colors.accent }}>Not {supply?.name}? Change the Supply</Text>
+              </Pressable>
+            ))}
+          <View style={{ flexDirection: 'row', gap: 20 }}>
+            <Pressable hitSlop={8} onPress={() => update((b) => removeLine(b, line.code))}>
+              <Text style={{ color: colors.bad }}>Remove</Text>
+            </Pressable>
+            {line.receipt && (
+              <Pressable hitSlop={8} onPress={() => update((b) => markAsAsset(b, line.code))}>
+                <Text style={{ color: colors.accent }}>It’s an Asset</Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -245,6 +320,8 @@ function ChangeSupply({ onPick }: { onPick(choice: SupplyChoice): void }) {
 }
 
 const styles = StyleSheet.create({
-  line: { borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 12, gap: 6 },
+  card: { backgroundColor: colors.card, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, gap: 4, ...shadow },
+  attention: { borderColor: colors.bad, borderWidth: 1.5 },
   skipped: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  footer: { padding: 16, gap: 8, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: '#fff' },
 });

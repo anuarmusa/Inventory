@@ -242,6 +242,11 @@ export function setLocation(basket: Basket, code: string, locationId: string): B
   return replaceLine(basket, code, (l) => ({ ...l, locationId }));
 }
 
+/** "Put these in…": every line with no Location yet (no choice and no usual one) goes to this one. */
+export function setLocationForUnplaced(basket: Basket, inv: Inventory, locationId: string): Basket {
+  return { ...basket, lines: basket.lines.map((l) => (lineLocation(basket, inv, l) ? l : { ...l, locationId })) };
+}
+
 export function addLocation(basket: Basket, locationId: string, name: string): Basket {
   return { ...basket, newLocations: { ...basket.newLocations, [locationId]: name } };
 }
@@ -276,6 +281,34 @@ export function problems(basket: Basket, inv: Inventory): LineProblem[] {
     if (!lineLocation(basket, inv, line)) return [{ code: line.code, problem: 'location' }];
     return [];
   });
+}
+
+/** Lines with nothing left to answer, which Put away can record now. */
+export function readyLines(basket: Basket, inv: Inventory): Line[] {
+  const waiting = new Set(problems(basket, inv).map((p) => p.code));
+  return basket.lines.filter((l) => !waiting.has(l.code));
+}
+
+/**
+ * Puts away the lines that are ready and keeps the rest in the Basket (e.g. a line still without a
+ * Location), so a long Receipt can go away in parts. New Supplies and Locations are created with the
+ * first lines that use them; lines left behind then find them in the inventory.
+ */
+export function putAwayReady(basket: Basket, inv: Inventory, newId: () => string): { actions: ActionBody[]; rest: Basket; count: number } {
+  const ready = readyLines(basket, inv);
+  if (!ready.length) return { actions: [], rest: basket, count: 0 };
+  const readyCodes = new Set(ready.map((l) => l.code));
+  const actions = putAway({ ...basket, lines: ready }, inv, newId);
+  const created = new Set(
+    actions.flatMap((a) => (a.type === 'supply.created' ? [a.payload.supplyId] : a.type === 'location.created' ? [a.payload.locationId] : [])),
+  );
+  const rest: Basket = {
+    ...basket,
+    lines: basket.lines.filter((l) => !readyCodes.has(l.code)),
+    newSupplies: Object.fromEntries(Object.entries(basket.newSupplies).filter(([id]) => !created.has(id))),
+    newLocations: Object.fromEntries(Object.entries(basket.newLocations).filter(([id]) => !created.has(id))),
+  };
+  return { actions, rest, count: ready.length };
 }
 
 /**
