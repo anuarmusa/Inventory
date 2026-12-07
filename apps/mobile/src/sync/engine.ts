@@ -29,6 +29,8 @@ export interface SyncState {
   lastSyncedAt: string | null;
   /** The latest hosted and minimum accepted app versions, from the last server answer. */
   app: AppVersions | null;
+  /** Whether the server can read Receipts, from the last pull; null before one this session. */
+  receiptReading: boolean | null;
 }
 
 export type SyncResult = 'synced' | 'away' | 'removed' | 'not_connected';
@@ -63,7 +65,7 @@ export interface SyncEngine {
 /** Actions sent per push; the server accepts up to 1000. */
 const PUSH_CHUNK = 200;
 
-const INITIAL: SyncState = { home: null, syncing: false, problem: null, lastSyncedAt: null, app: null };
+const INITIAL: SyncState = { home: null, syncing: false, problem: null, lastSyncedAt: null, app: null, receiptReading: null };
 
 export function createSyncEngine({ session, local, api, appVersion, newId, now = () => new Date() }: SyncDeps): SyncEngine {
   let state: SyncState = INITIAL;
@@ -113,7 +115,9 @@ export function createSyncEngine({ session, local, api, appVersion, newId, now =
       if (restored) pulled = await api.pull(server, key, 0);
       await local.commitSync(pulled.changes, accepted, pulled.seq, { reset: restored });
       if (pulled.epoch) await session.set(KEYS.serverEpoch, pulled.epoch);
-      setState({ home: true, problem, lastSyncedAt: now().toISOString(), app: pulled.app ?? state.app });
+      const receiptReading = pulled.receiptReading ?? false;
+      setState({ home: true, problem, lastSyncedAt: now().toISOString(), app: pulled.app ?? state.app, receiptReading });
+      await session.set(KEYS.receiptReading, receiptReading ? '1' : '0');
       if (pulled.app) await session.set(KEYS.appVersions, JSON.stringify(pulled.app));
       return 'synced';
     } catch (error) {

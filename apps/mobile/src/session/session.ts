@@ -37,6 +37,10 @@ export const KEYS = {
   alertState: 'alert_state',
   /** The server's restore epoch last seen; a new one means a full resync. */
   serverEpoch: 'server_epoch',
+  /** '1' when the server last said it can read Receipts, so the button shows away from home too. */
+  receiptReading: 'receipt_reading',
+  /** Set once the "photos are sent to OpenAI" note has been shown. */
+  receiptNoteSeen: 'receipt_note_seen',
 } as const;
 
 export interface SessionStore {

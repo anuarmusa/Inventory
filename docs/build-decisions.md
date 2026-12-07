@@ -205,3 +205,12 @@ After moving the server to a new address, a paired phone had no way to switch: S
 - **Tested with synthetic receipts** from made-up shops (supermarket over two overlapping photos, a pharmacy, a faded tilted minimart, a restaurant bill) rendered by headless Chrome. All goods found, extras skipped; the restaurant bill gives "no goods". A quantity printed ambiguously (the same item on two lines) came out as 2 one run and 3 the next, which the review screen lets the household fix.
 - **`test-receipts/` is kept out of git and out of Docker images**, since real receipts show card digits.
 
+
+## Reading receipts: the phone (#71)
+
+- **"Read a receipt instead"** sits on the scan screen's panel while the Basket is empty. It shows when the last pull said `receiptReading: true`, remembered on the phone so it also shows away from home, where reading then explains that receipts are read at home. It needs the camera screen, so the camera permission must be granted first.
+- **Photos stay in memory**: resized to 1600 px like every photo, sent inside the read request, never queued for upload or kept in the photos folder. The resized copy is deleted as soon as its bytes are read.
+- **Matched lines need no question** (apart from expiry); each one has "Not X? Change the Supply" on the review. **Suggested new Supplies get one confirm screen**: the Supply picker opens with the suggestion filled in and already chosen, so "Next" accepts it as is.
+- **"No dates for any of these"** shows on the expiry question whenever more than one line still waits for a date, in scanned baskets too.
+- **A Receipt's Basket takes no scans**: back on the camera it says so, with "Back to the receipt". The review has "Cancel" instead of "Scan more".
+- **Skipped lines** (not goods, or marked "It's an Asset") are listed under "N lines skipped" on the review, each with "Bring back", which asks for its Supply like any unconfirmed line. Assets get a note to add them by hand.

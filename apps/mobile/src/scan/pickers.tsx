@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { COMMON_UNITS, type Inventory, unitProblem } from '@inventory/shared';
 import { colors, ui } from '../ui/styles';
@@ -46,6 +46,7 @@ export function SupplyPicker({
   value,
   onChange,
   allowNew = true,
+  initialNew,
 }: {
   inventory: Inventory;
   basket: Basket;
@@ -54,12 +55,14 @@ export function SupplyPicker({
   onChange(choice: SupplyChoice | null): void;
   /** False to choose only an existing Supply. */
   allowNew?: boolean;
+  /** Opens on a new Supply filled in with these, already chosen (e.g. as a Receipt's reader suggested). */
+  initialNew?: { name: string; unit: string; expires: boolean } | null;
 }) {
   const [search, setSearch] = useState('');
-  const [making, setMaking] = useState(false);
-  const [name, setName] = useState(suggestion);
-  const [unit, setUnit] = useState('pieces');
-  const [expires, setExpires] = useState<'yes' | 'no'>('yes');
+  const [making, setMaking] = useState(Boolean(initialNew));
+  const [name, setName] = useState(initialNew?.name ?? suggestion);
+  const [unit, setUnit] = useState(initialNew?.unit ?? 'pieces');
+  const [expires, setExpires] = useState<'yes' | 'no'>(initialNew && !initialNew.expires ? 'no' : 'yes');
   const [newId] = useState(randomUUID);
 
   const options = useMemo(() => {
@@ -91,6 +94,12 @@ export function SupplyPicker({
           }
         : null,
     );
+
+  // A suggested new Supply starts out chosen, so "Next" works straight away.
+  useEffect(() => {
+    if (initialNew) makeNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on opening
+  }, []);
 
   if (making) {
     return (

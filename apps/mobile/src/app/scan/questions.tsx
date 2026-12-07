@@ -6,7 +6,11 @@ import { localToday, supplyNameFrom } from '@inventory/shared';
 import {
   answerExpiry,
   answerNewProduct,
+  answerReceiptLine,
   answerWeighed,
+  expiryQuestionsLeft,
+  markAsAsset,
+  noDatesForAny,
   foundProduct,
   type Line,
   lineQuantity,
@@ -35,7 +39,7 @@ export default function Questions() {
     if (basket.lines.length && !question) router.replace('/scan/review');
   }, [basket.lines.length, question]);
 
-  if (!basket.lines.length) return <Redirect href="/scan" />;
+  if (!basket.lines.length) return <Redirect href={basket.receipt ? '/scan/review' : '/scan'} />;
   if (!question || !line) return null;
 
   const remaining = basket.lines.filter((l) => !l.identified || !l.expiryAnswered).length;
@@ -44,10 +48,13 @@ export default function Questions() {
       <Text style={ui.mute}>{remaining === 1 ? 'Last question' : `${remaining} lines to set up`}</Text>
       {question.kind === 'new_product' && <NewProductQuestion key={line.code} line={line} />}
       {question.kind === 'weighed' && <WeighedQuestion key={line.code} line={line} />}
+      {question.kind === 'receipt' && <ReceiptQuestion key={line.code} line={line} />}
       {question.kind === 'expiry' && <ExpiryQuestion key={line.code} line={line} />}
-      <Pressable onPress={() => router.back()} style={{ alignItems: 'center', padding: 8 }}>
-        <Text style={ui.mute}>Back to scanning</Text>
-      </Pressable>
+      {!basket.receipt && (
+        <Pressable onPress={() => router.back()} style={{ alignItems: 'center', padding: 8 }}>
+          <Text style={ui.mute}>Back to scanning</Text>
+        </Pressable>
+      )}
     </ScrollView>
   );
 }
@@ -153,6 +160,45 @@ function WeighedQuestion({ line }: { line: Line }) {
   );
 }
 
+/** A Receipt line: confirm the Supply the reader suggested, or pick another (spec §14). */
+function ReceiptQuestion({ line }: { line: Line }) {
+  const { inventory } = useSession();
+  const { basket, update } = useBasket();
+  const [choice, setChoice] = useState<SupplyChoice | null>(null);
+  const from = line.receipt!;
+  return (
+    <View style={{ gap: 12 }}>
+      <Text style={ui.title}>Which Supply is it?</Text>
+      <View style={[ui.card, { gap: 2 }]}>
+        <Text style={[ui.body, { fontWeight: '700' }]}>{from.text}</Text>
+        <Text style={ui.mute}>
+          On the receipt{from.price ? ` · RM ${from.price}` : ''} · {line.scans}
+          {from.weighed ? ' (sold by weight: check how many)' : ''}
+        </Text>
+      </View>
+      {from.suggested && <Text style={ui.mute}>Suggested as a new Supply. Change anything, or pick one you already have.</Text>}
+      <SupplyPicker
+        inventory={inventory}
+        basket={basket}
+        suggestion={from.suggested?.name ?? supplyNameFrom(from.text)}
+        initialNew={from.suggested}
+        value={choice}
+        onChange={setChoice}
+      />
+      <Pressable
+        style={[ui.primary, !choice && { opacity: 0.4 }]}
+        disabled={!choice}
+        onPress={() => choice && update((b) => answerReceiptLine(b, inventory, line.code, choice))}
+      >
+        <Text style={ui.primaryText}>Next</Text>
+      </Pressable>
+      <Pressable onPress={() => update((b) => markAsAsset(b, line.code))} style={{ alignItems: 'center', padding: 6 }}>
+        <Text style={{ color: colors.accent }}>It’s an Asset (a TV, a drill…): skip it</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** A date: quick picks or typed as day/month/year. */
 function DateChoice({ value, onChange }: { value: CalendarDate | null; onChange(d: CalendarDate | null): void }) {
   const [typed, setTyped] = useState('');
@@ -194,6 +240,7 @@ function ExpiryQuestion({ line }: { line: Line }) {
 
   const answer = (first: CalendarDate | null) =>
     update((b) => answerExpiry(b, line.code, first, splitting ? { quantity: splitQuantity, expiry: secondExpiry } : null));
+  const left = expiryQuestionsLeft(basket, inventory);
 
   return (
     <View style={{ gap: 12 }}>
@@ -204,6 +251,11 @@ function ExpiryQuestion({ line }: { line: Line }) {
       <Pressable style={ui.secondary} onPress={() => answer(null)}>
         <Text style={ui.secondaryText}>No date on the pack</Text>
       </Pressable>
+      {left > 1 && (
+        <Pressable onPress={() => update(noDatesForAny)} style={{ alignItems: 'center', padding: 4 }}>
+          <Text style={{ color: colors.accent }}>No dates for any of these ({left})</Text>
+        </Pressable>
+      )}
       <DateChoice value={expiry} onChange={setExpiry} />
       {total > 1 &&
         (splitting ? (
